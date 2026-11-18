@@ -1,0 +1,43 @@
+from datetime import datetime
+from pathlib import Path
+
+from sqlalchemy import inspect, text
+from sqlmodel import Session, SQLModel, create_engine
+
+from app.config import settings
+
+if settings.database_url.startswith("sqlite:///"):
+    Path(settings.database_url.removeprefix("sqlite:///")).parent.mkdir(parents=True, exist_ok=True)
+
+engine = create_engine(settings.database_url, connect_args={"check_same_thread": False})
+
+
+def now() -> datetime:
+    return datetime.now().astimezone()
+
+
+def init_db() -> None:
+    from app.modules.anime import models as _anime  # noqa: F401
+    from app.modules.news import models as _news  # noqa: F401
+    from app.ingest import models as _ingest  # noqa: F401
+
+    SQLModel.metadata.create_all(engine)
+    _add_missing_columns()
+
+
+def _add_missing_columns() -> None:
+    insp = inspect(engine)
+    with engine.begin() as conn:
+        for table in SQLModel.metadata.sorted_tables:
+            if not insp.has_table(table.name):
+                continue
+            existing = {c["name"] for c in insp.get_columns(table.name)}
+            for col in table.columns:
+                if col.name not in existing:
+                    col_type = col.type.compile(dialect=engine.dialect)
+                    conn.execute(text(f'ALTER TABLE "{table.name}" ADD COLUMN "{col.name}" {col_type}'))
+
+
+def get_session():
+    with Session(engine) as session:
+        yield session

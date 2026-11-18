@@ -1,0 +1,26 @@
+{
+  "type": "news",
+  "date": "2026-09-30",
+  "international": [
+    {
+      "title": "範例：聯合國氣候峰會達成新減排協議",
+      "summary": "與會各國同意在 2035 年前將排放量再削減 20%。",
+      "content": "（以你自己的文字整理的完整內容，可多段，段落之間用 \\n\\n 分隔）\n\n第二段內容……",
+      "analysis": "觀點分析：這項協議的意義在於……\n\n但仍需注意……",
+      "sources": [
+        { "name": "Reuters", "url": "https://www.reuters.com/..." },
+        { "name": "BBC", "url": "https://www.bbc.com/..." }
+      ],
+      "image_url": null
+    }
+  ],
+  "tech": [
+    {
+      "title": "範例：新一代晶片製程量產",
+      "summary": "製程良率提升，預計明年第一季出貨。",
+      "content": "完整內容……",
+      "analysis": "觀點分析……",
+      "sources": [{ "name": "iThome", "url": "https://www.ithome.com.tw/..." }]
+    }
+  ]
+}

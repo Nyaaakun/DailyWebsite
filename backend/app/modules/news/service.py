@@ -1,0 +1,97 @@
+from datetime import date as Date
+
+from sqlmodel import Session, col, delete, func, select
+
+from app.modules.news.models import NewsArticle, NewsSource
+from app.modules.news.schemas import (
+    ArticleOut,
+    ArticleSummaryOut,
+    NewsDayOut,
+    NewsIngest,
+    NewsPageOut,
+    SourceOut,
+)
+
+CATEGORIES = ("international", "tech")
+
+
+def ingest_news(session: Session, payload: NewsIngest) -> int:
+    old_ids = select(NewsArticle.id).where(NewsArticle.date == payload.date)
+    session.exec(delete(NewsSource).where(col(NewsSource.article_id).in_(old_ids)))
+    session.exec(delete(NewsArticle).where(NewsArticle.date == payload.date))
+
+    count = 0
+    for category in CATEGORIES:
+        for order, item in enumerate(getattr(payload, category), start=1):
+            article = NewsArticle(
+                date=payload.date,
+                category=category,
+                order=order,
+                title=item.title,
+                summary=item.summary,
+                content=item.content,
+                analysis=item.analysis,
+                image_url=item.image_url,
+                sources=[NewsSource(name=s.name, url=s.url) for s in item.sources],
+            )
+            session.add(article)
+            count += 1
+    session.commit()
+    return count
+
+
+def _summary(a: NewsArticle) -> ArticleSummaryOut:
+    return ArticleSummaryOut.model_validate(a, from_attributes=True)
+
+
+def list_days(session: Session, page: int, days_per_page: int) -> NewsPageOut:
+    total_days = session.exec(select(func.count(func.distinct(NewsArticle.date)))).one()
+    dates = session.exec(
+        select(NewsArticle.date)
+        .distinct()
+        .order_by(col(NewsArticle.date).desc())
+        .offset((page - 1) * days_per_page)
+        .limit(days_per_page)
+    ).all()
+
+    days = []
+    if dates:
+        articles = session.exec(
+            select(NewsArticle)
+            .where(col(NewsArticle.date).in_(dates))
+            .order_by(NewsArticle.order)
+        ).all()
+        by_date: dict[Date, NewsDayOut] = {
+            d: NewsDayOut(date=d, international=[], tech=[]) for d in dates
+        }
+        for a in articles:
+            getattr(by_date[a.date], a.category).append(_summary(a))
+        days = [by_date[d] for d in dates]
+
+    total_pages = max(1, -(-total_days // days_per_page))
+    return NewsPageOut(days=days, page=page, total_pages=total_pages)
+
+
+def latest_day(session: Session) -> NewsDayOut | None:
+    result = list_days(session, page=1, days_per_page=1)
+    return result.days[0] if result.days else None
+
+
+def get_article(session: Session, article_id: int) -> ArticleOut | None:
+    a = session.get(NewsArticle, article_id)
+    if not a:
+        return None
+    same_day = session.exec(
+        select(NewsArticle.id)
+        .where(NewsArticle.date == a.date)
+        .order_by(NewsArticle.category, NewsArticle.order)
+    ).all()
+    pos = same_day.index(a.id)
+    return ArticleOut(
+        **_summary(a).model_dump(),
+        content=a.content,
+        analysis=a.analysis,
+        sources=[SourceOut(name=s.name, url=s.url) for s in a.sources],
+        prev_id=same_day[pos - 1] if pos > 0 else None,
+        next_id=same_day[pos + 1] if pos + 1 < len(same_day) else None,
+    )

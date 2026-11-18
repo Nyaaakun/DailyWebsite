@@ -1,0 +1,28 @@
+from fastapi import APIRouter, Body, Depends, Header, HTTPException
+from sqlmodel import Session, select
+
+from app.config import settings
+from app.db import get_session
+from app.ingest.models import IngestLog
+from app.ingest.service import IngestError, ingest_payload
+
+router = APIRouter(prefix="/api/ingest", tags=["ingest"])
+
+
+def check_key(x_api_key: str | None = Header(default=None)):
+    if settings.ingest_api_key and x_api_key != settings.ingest_api_key:
+        raise HTTPException(401, "Invalid API key")
+
+
+@router.post("", dependencies=[Depends(check_key)])
+def ingest(data: dict = Body(...)):
+    try:
+        entry = ingest_payload(data, "api")
+    except IngestError as e:
+        raise HTTPException(422, str(e))
+    return {"status": "ok", "type": entry.type, "count": entry.count}
+
+
+@router.get("/logs", response_model=list[IngestLog])
+def logs(limit: int = 50, session: Session = Depends(get_session)):
+    return session.exec(select(IngestLog).order_by(IngestLog.id.desc()).limit(limit)).all()

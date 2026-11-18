@@ -1,0 +1,59 @@
+# Daily
+
+每日新聞與動畫更新網站。資料由 Claude Schedule 產生，網站只負責接收、儲存、呈現。
+
+- 後端：Python / FastAPI / SQLModel / SQLite
+- 前端：Vue 3 / Vite / TypeScript / Tailwind CSS（RWD、手機底部導覽、亮暗色切換）
+- 資料匯入格式：[docs/INGEST_SPEC.md](docs/INGEST_SPEC.md)
+
+## 啟動
+
+```bash
+powershell -ExecutionPolicy Bypass -File scripts\start.ps1
+```
+
+第一次會自動建立 Python 環境並打包前端。前端程式有修改時加上 `-Rebuild`。
+啟動後會列出網址：電腦用 `http://localhost:8000`，手機（同一個 Wi-Fi）用 `http://<電腦IP>:8000`。
+
+- 手機連不上時：Windows 防火牆需允許 Python 的「私人網路」連線（第一次啟動時會跳出詢問視窗）。
+- 出門在外也想看：電腦與手機都安裝 Tailscale，用 Tailscale 顯示的 IP 連線即可。
+- 手機瀏覽器選「加到主畫面」可像 App 一樣使用。
+
+## 開發模式
+
+```bash
+cd backend; .\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --port 8000
+cd frontend; npm run dev
+```
+
+前端開發伺服器（`http://localhost:5173`）會把 `/api` 轉給後端。
+
+## 設定（backend/.env，皆為選填）
+
+| 變數 | 預設 | 說明 |
+|---|---|---|
+| `ANIME_HIDE_AFTER_DAYS` | 30 | 動畫超過幾天未更新就隱藏 |
+| `INBOX_POLL_SECONDS` | 10 | inbox 檢查間隔 |
+| `INGEST_API_KEY` | （空） | 設定後 POST /api/ingest 需帶 `X-API-Key` |
+
+## 結構
+
+```
+backend/app/
+  main.py              入口（API + 提供前端）
+  config.py            設定
+  ingest/              匯入：inbox 監看 + POST API + 匯入紀錄
+  modules/news|anime|digest/
+frontend/src/
+  features.ts          功能註冊表（header / 手機導覽 / 跑馬燈標籤）
+  pages/  components/  api/  styles/theme.css
+inbox/                 Claude Schedule 放檔案的地方
+docs/                  匯入規格與範例
+```
+
+## 新增功能
+
+1. 後端 `backend/app/modules/<name>/`（models / schemas / service / router），在 `main.py` 註冊 router
+2. 若需要匯入資料，在 `backend/app/ingest/service.py` 的 `HANDLERS` 加一筆
+3. 前端新增 page 與 route，在 `frontend/src/features.ts` 加一筆
+4. 需要出現在首頁跑馬燈的話，在 `backend/app/modules/digest/router.py` 加 slide

@@ -1,0 +1,23 @@
+{
+  "type": "anime",
+  "date": "2026-09-29",
+  "items": [
+    {
+      "title": "範例作品 第二季",
+      "episode": 5,
+      "synopsis": "作品簡介……",
+      "official_url": "https://example.com/anime-official",
+      "platforms": [
+        { "name": "巴哈姆特動畫瘋", "url": "https://ani.gamer.com.tw/..." },
+        { "name": "Netflix", "url": "https://www.netflix.com/..." }
+      ]
+    },
+    {
+      "title": "另一部範例作品",
+      "episode": "12 (完)",
+      "synopsis": "作品簡介……",
+      "official_url": null,
+      "platforms": [{ "name": "木棉花 YouTube", "url": null }]
+    }
+  ]
+}

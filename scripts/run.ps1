@@ -1,0 +1,1 @@
+powershell -ExecutionPolicy Bypass -File C:\Users\hp\Desktop\DailyWebsite\scripts\start.ps1

@@ -1,0 +1,61 @@
+from datetime import date as Date
+
+from fastapi import APIRouter, Depends
+from pydantic import BaseModel
+from sqlmodel import Session
+
+from app.db import get_session
+from app.modules.anime import service as anime_service
+from app.modules.news import service as news_service
+
+router = APIRouter(prefix="/api/digest", tags=["digest"])
+
+
+class Slide(BaseModel):
+    feature: str
+    date: Date
+    heading: str
+    lines: list[str]
+    image_url: str | None
+    link: str
+
+
+class DigestOut(BaseModel):
+    slides: list[Slide]
+
+
+@router.get("/today", response_model=DigestOut)
+def today(session: Session = Depends(get_session)):
+    slides: list[Slide] = []
+
+    day = news_service.latest_day(session)
+    if day:
+        for key, label in (("international", "國際新聞"), ("tech", "科技新聞")):
+            articles = getattr(day, key)
+            if not articles:
+                continue
+            slides.append(
+                Slide(
+                    feature="news",
+                    date=day.date,
+                    heading=f"{label} · {len(articles)} 則",
+                    lines=[a.title for a in articles[:3]],
+                    image_url=next((a.image_url for a in articles if a.image_url), None),
+                    link=f"/news/{articles[0].id}",
+                )
+            )
+
+    latest, updated = anime_service.latest_updates(session)
+    if latest:
+        slides.append(
+            Slide(
+                feature="anime",
+                date=latest,
+                heading=f"動畫更新 · {len(updated)} 部",
+                lines=[a.title for a in updated[:5]],
+                image_url=None,
+                link="/anime",
+            )
+        )
+
+    return DigestOut(slides=slides)

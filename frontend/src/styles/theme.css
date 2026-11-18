@@ -1,0 +1,72 @@
+@import "tailwindcss";
+
+:root {
+  --bg: #f5f7fa;
+  --surface: #ffffff;
+  --surface-2: #edf1f5;
+  --text: #1c1d21;
+  --muted: #6b6f76;
+  --border: #e1e7ee;
+  --accent: #0284c7;
+  --accent-soft: #e0f2fe;
+  --accent-text: #ffffff;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #16171b;
+    --surface: #1f2026;
+    --surface-2: #2a2b32;
+    --text: #ececee;
+    --muted: #9a9ca5;
+    --border: #33343c;
+    --accent: #7dd3fc;
+    --accent-soft: #0f2a3a;
+    --accent-text: #0b1a24;
+    color-scheme: dark;
+  }
+}
+
+:root[data-theme="dark"] {
+  --bg: #16171b;
+  --surface: #1f2026;
+  --surface-2: #2a2b32;
+  --text: #ececee;
+  --muted: #9a9ca5;
+  --border: #33343c;
+  --accent: #7dd3fc;
+  --accent-soft: #0f2a3a;
+  --accent-text: #0b1a24;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-fg: var(--text);
+  --color-muted: var(--muted);
+  --color-line: var(--border);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-on-accent: var(--accent-text);
+  --font-sans: system-ui, -apple-system, "Segoe UI", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+}
+
+html,
+body {
+  background: var(--bg);
+  color: var(--text);
+}
+
+body {
+  -webkit-tap-highlight-color: transparent;
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}

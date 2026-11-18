@@ -1,0 +1,97 @@
+
+export interface ArticleSummary {
+  id: number
+  date: string
+  category: 'international' | 'tech'
+  order: number
+  title: string
+  summary: string
+  image_url: string | null
+}
+
+export interface Article extends ArticleSummary {
+  content: string
+  analysis: string
+  sources: { name: string; url: string }[]
+  prev_id: number | null
+  next_id: number | null
+}
+
+export interface NewsDay {
+  date: string
+  international: ArticleSummary[]
+  tech: ArticleSummary[]
+}
+
+export interface NewsPage {
+  days: NewsDay[]
+  page: number
+  total_pages: number
+}
+
+export interface AnimeCard {
+  id: number
+  title: string
+  latest_episode: string
+  last_updated_date: string
+  is_tracked: boolean
+  is_stale: boolean
+}
+
+export interface AnimeDetail {
+  id: number
+  title: string
+  weekday: number
+  latest_episode: string
+  last_updated_date: string
+  synopsis: string
+  official_url: string | null
+  premiere_date: string | null
+  start_season: string
+  is_tracked: boolean
+  rating: number | null
+  platforms: { name: string; url: string | null }[]
+}
+
+export interface AnimeSearchItem {
+  id: number
+  title: string
+  weekday: number
+  latest_episode: string
+  last_updated_date: string
+  is_tracked: boolean
+}
+
+export interface TrackedSeason {
+  key: string
+  label: string
+  months: string
+  items: AnimeCard[]
+}
+
+export interface Tracked {
+  total: number
+  seasons: TrackedSeason[]
+}
+
+export interface WeekdayColumn {
+  weekday: number
+  latest_import_date: string | null
+  items: AnimeCard[]
+}
+
+export interface Schedule {
+  today: string
+  today_weekday: number
+  hide_after_days: number
+  columns: WeekdayColumn[]
+}
+
+export interface Slide {
+  feature: string
+  date: string
+  heading: string
+  lines: string[]
+  image_url: string | null
+  link: string
+}

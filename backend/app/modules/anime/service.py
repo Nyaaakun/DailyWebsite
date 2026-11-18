@@ -1,0 +1,172 @@
+from datetime import date as Date, timedelta
+
+from sqlmodel import Session, col, select
+
+from app.config import settings
+from app.db import now
+from app.modules.anime.models import Anime, AnimePlatform
+from app.modules.anime.schemas import (
+    AnimeCardOut,
+    AnimeDetailOut,
+    AnimeIngest,
+    AnimeSearchOut,
+    PlatformOut,
+    ScheduleOut,
+    TrackedOut,
+    TrackedSeasonOut,
+    WeekdayColumnOut,
+)
+
+
+def ingest_anime(session: Session, payload: AnimeIngest) -> int:
+    count = 0
+    for item in payload.items:
+        title = item.title.strip()
+        anime = session.exec(select(Anime).where(Anime.title == title)).first()
+        if anime and (anime.first_seen_date is None or payload.date < anime.first_seen_date):
+            anime.first_seen_date = payload.date
+        if anime and anime.last_updated_date > payload.date:
+            continue
+        if not anime:
+            anime = Anime(title=title, last_updated_date=payload.date, weekday=0, first_seen_date=payload.date)
+            session.add(anime)
+
+        anime.weekday = payload.date.weekday()
+        anime.last_updated_date = payload.date
+        sent = item.model_fields_set
+        if "episode" in sent:
+            anime.latest_episode = "" if item.episode is None else str(item.episode)
+        if "synopsis" in sent:
+            anime.synopsis = item.synopsis or ""
+        if "official_url" in sent:
+            anime.official_url = item.official_url
+        if "premiere_date" in sent:
+            anime.premiere_date = item.premiere_date
+        if "platforms" in sent:
+            anime.platforms = [AnimePlatform(name=p.name, url=p.url) for p in item.platforms or []]
+        anime.updated_at = now()
+        count += 1
+    session.commit()
+    return count
+
+
+def get_schedule(session: Session, today: Date | None = None) -> ScheduleOut:
+    today = today or Date.today()
+    cutoff = today - timedelta(days=settings.anime_hide_after_days)
+    visible = session.exec(select(Anime).where(Anime.last_updated_date >= cutoff)).all()
+
+    columns = []
+    for weekday in range(7):
+        in_col = [a for a in visible if a.weekday == weekday]
+        latest = max((a.last_updated_date for a in in_col), default=None)
+        cards = [
+            AnimeCardOut(
+                id=a.id,
+                title=a.title,
+                latest_episode=a.latest_episode,
+                last_updated_date=a.last_updated_date,
+                is_tracked=a.is_tracked,
+                is_stale=a.last_updated_date < latest,
+            )
+            for a in in_col
+        ]
+        cards.sort(key=lambda c: (not c.is_tracked, c.is_stale, c.title))
+        columns.append(WeekdayColumnOut(weekday=weekday, latest_import_date=latest, items=cards))
+
+    return ScheduleOut(
+        today=today,
+        today_weekday=today.weekday(),
+        hide_after_days=settings.anime_hide_after_days,
+        columns=columns,
+    )
+
+
+def latest_updates(session: Session) -> tuple[Date | None, list[Anime]]:
+    latest = session.exec(
+        select(Anime.last_updated_date).order_by(Anime.last_updated_date.desc())
+    ).first()
+    if not latest:
+        return None, []
+    items = session.exec(
+        select(Anime).where(Anime.last_updated_date == latest).order_by(Anime.title)
+    ).all()
+    items = sorted(items, key=lambda a: not a.is_tracked)
+    return latest, items
+
+
+def search(session: Session, q: str, limit: int) -> list[AnimeSearchOut]:
+    q = q.strip()
+    if not q:
+        return []
+    pattern = "%" + q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+    rows = session.exec(
+        select(Anime)
+        .where(col(Anime.title).ilike(pattern, escape="\\"))
+        .order_by(col(Anime.title).ilike(q + "%").desc(), col(Anime.last_updated_date).desc())
+        .limit(limit)
+    ).all()
+    return [AnimeSearchOut.model_validate(a, from_attributes=True) for a in rows]
+
+
+SEASON_NAMES = ("冬", "春", "夏", "秋")
+SEASON_MONTHS = ("1–3 月", "4–6 月", "7–9 月", "10–12 月")
+
+
+def start_date(a: Anime) -> Date:
+    return a.premiere_date or a.first_seen_date or a.created_at.date()
+
+
+def season_of(d: Date) -> tuple[int, int]:
+    return d.year, (d.month - 1) // 3
+
+
+def season_label(d: Date) -> str:
+    year, q = season_of(d)
+    return f"{year} {SEASON_NAMES[q]}季"
+
+
+def tracked(session: Session) -> TrackedOut:
+    items = session.exec(select(Anime).where(Anime.is_tracked == True)).all()  # noqa: E712
+    groups: dict[tuple[int, int], list[Anime]] = {}
+    for a in items:
+        groups.setdefault(season_of(start_date(a)), []).append(a)
+
+    seasons = []
+    for (year, q) in sorted(groups, reverse=True):
+        rows = sorted(groups[(year, q)], key=lambda a: (start_date(a), a.title))
+        seasons.append(
+            TrackedSeasonOut(
+                key=f"{year}-{q + 1}",
+                label=f"{year} {SEASON_NAMES[q]}季",
+                months=SEASON_MONTHS[q],
+                items=[
+                    AnimeCardOut(
+                        id=a.id,
+                        title=a.title,
+                        latest_episode=a.latest_episode,
+                        last_updated_date=a.last_updated_date,
+                        is_tracked=True,
+                        is_stale=False,
+                    )
+                    for a in rows
+                ],
+            )
+        )
+    return TrackedOut(total=len(items), seasons=seasons)
+
+
+def to_detail(a: Anime) -> AnimeDetailOut:
+    return AnimeDetailOut(
+        id=a.id,
+        title=a.title,
+        weekday=a.weekday,
+        latest_episode=a.latest_episode,
+        last_updated_date=a.last_updated_date,
+        synopsis=a.synopsis,
+        official_url=a.official_url,
+        premiere_date=a.premiere_date,
+        start_season=season_label(start_date(a)),
+        is_tracked=a.is_tracked,
+        rating=a.rating,
+        platforms=[PlatformOut(name=p.name, url=p.url) for p in a.platforms],
+    )
