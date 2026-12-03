@@ -24,7 +24,7 @@ const speakerIcon = 'M4 9v6h4l5 4V5L8 9H4Zm12.5-.5a5 5 0 0 1 0 7m2.5-10a9 9 0 0 
 </script>
 
 <template>
-  <article class="mx-auto max-w-3xl">
+  <article class="mx-auto max-w-[40rem]">
     <RouterLink to="/news" class="mb-4 inline-block text-sm text-muted hover:text-accent">← 返回新聞列表</RouterLink>
     <StateMessage :loading="loading" :error="error" />
 
@@ -45,30 +45,30 @@ const speakerIcon = 'M4 9v6h4l5 4V5L8 9H4Zm12.5-.5a5 5 0 0 1 0 7m2.5-10a9 9 0 0 
         </button>
       </div>
 
-      <h1 class="mb-5 text-2xl font-bold leading-snug md:text-3xl">
+      <h1 class="mb-5 font-serif text-2xl leading-snug font-semibold md:text-[2rem]">
         <SpeakText v-for="s in ofKind('title')" :key="s.index" :article-id="a.id" :segment="s.segment" :index="s.index" />
       </h1>
-      <img v-if="a.image_url" :src="a.image_url" alt="" class="mb-6 w-full rounded-2xl object-cover" />
+      <img v-if="a.image_url" :src="a.image_url" alt="" class="mb-6 w-full rounded-lg object-cover" />
       <p v-if="a.summary.trim()" class="mb-6 border-l-2 border-accent pl-4 text-muted">{{ a.summary }}</p>
 
-      <section class="mb-8 space-y-4 text-[16px] leading-relaxed">
+      <section class="mb-8 space-y-5 text-[17px] leading-[1.85]">
         <p v-for="s in ofKind('content')" :key="s.index" class="whitespace-pre-line">
           <SpeakText :article-id="a.id" :segment="s.segment" :index="s.index" />
         </p>
       </section>
 
-      <section class="mb-8 rounded-2xl bg-accent-soft p-5 md:p-6">
-        <h2 v-for="s in ofKind('analysis-heading')" :key="s.index" class="mb-3 font-bold text-accent">
+      <section class="mb-8 rounded-lg bg-accent-soft p-5 md:p-6">
+        <h2 v-for="s in ofKind('analysis-heading')" :key="s.index" class="mb-3 font-serif font-semibold text-accent">
           <SpeakText :article-id="a.id" :segment="s.segment" :index="s.index" />
         </h2>
-        <div class="space-y-3 leading-relaxed">
+        <div class="space-y-3 leading-[1.8]">
           <p v-for="s in ofKind('analysis')" :key="s.index" class="whitespace-pre-line">
             <SpeakText :article-id="a.id" :segment="s.segment" :index="s.index" />
           </p>
         </div>
       </section>
 
-      <section class="rounded-2xl border border-line bg-surface p-5">
+      <section class="border-t border-line pt-5">
         <h2 class="mb-2 text-sm font-semibold text-muted">資料來源</h2>
         <ul class="space-y-1.5 text-sm">
           <li v-for="src in a.sources" :key="src.url">

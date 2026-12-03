@@ -18,16 +18,17 @@ const categories = [
 
 <template>
   <div>
-    <h1 class="mb-4 text-lg font-bold md:mb-6 md:text-2xl">新聞</h1>
+    <h1 class="mb-4 font-serif text-2xl font-semibold md:mb-6 md:text-3xl">新聞</h1>
     <StateMessage :loading="loading" :error="error" :empty="!data?.days.length" />
 
     <section v-for="day in data?.days" :key="day.date" class="mb-8">
-      <h2 class="sticky top-14 z-10 -mx-4 mb-3 bg-bg/90 px-4 py-2 text-sm font-semibold text-muted backdrop-blur md:static md:mx-0 md:px-0">
-        {{ formatLong(day.date) }}
+      <h2 class="sticky top-14 z-10 -mx-4 mb-3 flex items-baseline gap-3 bg-bg/90 px-4 py-2 backdrop-blur md:static md:mx-0 md:px-0">
+        <span class="font-serif text-3xl leading-none font-black text-today tabular-nums">{{ Number(day.date.slice(8)) }}</span>
+        <span class="text-sm text-muted">{{ formatLong(day.date) }}</span>
       </h2>
       <div class="grid gap-4 md:grid-cols-2">
-        <div v-for="c in categories" :key="c.key" class="rounded-2xl border border-line bg-surface p-4 md:p-5">
-          <h3 class="mb-2 text-sm font-semibold text-accent">{{ c.label }}</h3>
+        <div v-for="c in categories" :key="c.key" class="rounded-lg bg-surface p-4 md:p-5">
+          <h3 class="mb-1 font-serif font-semibold text-accent">{{ c.label }}</h3>
           <ol class="divide-y divide-line">
             <li v-for="a in day[c.key]" :key="a.id">
               <RouterLink :to="`/news/${a.id}`" class="group flex gap-3 py-2.5">

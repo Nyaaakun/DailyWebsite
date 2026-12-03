@@ -37,7 +37,7 @@ const rightButtons = computed(() => [
 <template>
   <div
     v-if="speech.active && speech.article"
-    class="fixed inset-x-2 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-40 rounded-2xl border border-line bg-surface/95 p-3 shadow-lg backdrop-blur md:inset-x-auto md:bottom-5 md:left-1/2 md:w-[min(44rem,calc(100%-2rem))] md:-translate-x-1/2"
+    class="fixed inset-x-2 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-40 rounded-xl border border-line bg-surface/95 p-3 shadow-[0_8px_30px_-12px_rgb(30_36_48/0.35)] backdrop-blur md:inset-x-auto md:bottom-5 md:left-1/2 md:w-[min(44rem,calc(100%-2rem))] md:-translate-x-1/2"
     role="region"
     aria-label="朗讀播放器"
   >

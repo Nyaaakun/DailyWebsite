@@ -94,7 +94,7 @@ const searchIcon = 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14Zm9 16-4-4'
 
     <div
       v-if="showList"
-      class="absolute inset-x-0 top-full z-30 mt-2 max-h-80 overflow-y-auto rounded-2xl border border-line bg-surface p-1.5 shadow-lg"
+      class="absolute inset-x-0 top-full z-30 mt-2 max-h-80 overflow-y-auto rounded-lg border border-line bg-surface p-1.5 shadow-lg"
       role="listbox"
     >
       <p v-if="loading && !results.length" class="px-3 py-3 text-sm text-muted">搜尋中…</p>

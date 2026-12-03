@@ -14,7 +14,7 @@ defineEmits<{ open: [id: number] }>()
 
     <section v-for="s in data.seasons" :key="s.key" class="mb-8">
       <div class="mb-3 flex items-center gap-3">
-        <h2 class="shrink-0 text-base font-bold md:text-lg">{{ s.label }}</h2>
+        <h2 class="shrink-0 font-serif text-lg font-semibold md:text-xl">{{ s.label }}</h2>
         <span class="shrink-0 text-xs text-muted">{{ s.months }} · {{ s.items.length }} 部</span>
         <div class="h-px flex-1 bg-line" />
       </div>

@@ -59,7 +59,7 @@ function close() {
 <template>
   <div>
     <div class="mb-4 flex flex-wrap items-center gap-3 md:mb-6">
-      <h1 class="text-lg font-bold md:text-2xl">動畫更新</h1>
+      <h1 class="font-serif text-2xl font-semibold md:text-3xl">動畫更新</h1>
 
       <div class="flex rounded-full border border-line bg-surface p-0.5 text-sm" role="tablist">
         <button
@@ -104,11 +104,11 @@ function close() {
         <div
           v-for="c in columns"
           :key="c.weekday"
-          class="min-h-64 rounded-2xl p-2"
-          :class="c.weekday === data.today_weekday ? 'bg-accent-soft/60 ring-2 ring-accent' : 'bg-surface-2/50'"
+          class="min-h-64 rounded-lg p-2"
+          :class="c.weekday === data.today_weekday ? 'bg-surface shadow-[inset_0_3px_0_var(--today)]' : 'bg-surface-2/50'"
         >
           <div class="mb-2 px-1 py-1 text-center">
-            <div class="font-semibold" :class="c.weekday === data.today_weekday && 'text-accent'">
+            <div class="font-serif font-semibold" :class="c.weekday === data.today_weekday && 'text-today'">
               {{ WEEKDAYS[c.weekday] }}<span v-if="c.weekday === data.today_weekday" class="ml-1 text-xs">今天</span>
             </div>
             <div class="text-[11px] text-muted">
@@ -127,14 +127,14 @@ function close() {
             v-for="c in columns"
             :key="c.weekday"
             type="button"
-            class="relative min-w-11 flex-1 rounded-xl py-2 text-sm transition"
+            class="relative min-w-11 flex-1 rounded-md py-2 text-sm transition"
             :class="selectedDay === c.weekday ? 'bg-accent font-semibold text-on-accent' : 'bg-surface text-fg border border-line'"
             @click="selectedDay = c.weekday"
           >
             {{ WEEKDAYS_SHORT[c.weekday] }}
             <span
               v-if="c.weekday === data.today_weekday && selectedDay !== c.weekday"
-              class="absolute top-1 right-1.5 size-1.5 rounded-full bg-accent"
+              class="absolute top-1 right-1.5 size-1.5 rounded-full bg-today"
             />
           </button>
         </div>
@@ -150,9 +150,11 @@ function close() {
         <StateMessage :empty="!columns[selectedDay]?.items.length" empty-text="這天沒有作品" />
       </div>
 
-      <p class="mt-6 text-xs text-muted">
-        藍框：追蹤作品 · 反灰：該星期最近一次更新未包含此作品 · 超過 {{ data.hide_after_days }} 天未更新的作品自動隱藏
-      </p>
+      <ul class="mt-6 space-y-1 text-xs text-muted">
+        <li>藍色左框是你追蹤的作品。</li>
+        <li>反灰的作品沒有出現在該星期最近一次的更新裡。</li>
+        <li>超過 {{ data.hide_after_days }} 天沒更新的作品會自動隱藏，可以用搜尋找回來。</li>
+      </ul>
     </template>
 
     <AnimeDetail v-if="openId" :id="openId" @close="close" @changed="onChanged" />

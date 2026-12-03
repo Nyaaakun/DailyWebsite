@@ -68,11 +68,11 @@ onBeforeUnmount(() => {
     <div
       role="dialog"
       aria-modal="true"
-      class="max-h-[88dvh] w-full overflow-y-auto rounded-t-3xl bg-surface p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-xl md:max-w-lg md:rounded-3xl md:p-7"
+      class="max-h-[88dvh] w-full overflow-y-auto rounded-t-xl bg-surface p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-xl md:max-w-lg md:rounded-xl md:p-7"
     >
       <div class="mx-auto mb-4 h-1 w-10 rounded-full bg-line md:hidden" />
       <div class="mb-4 flex items-start gap-3">
-        <h2 class="flex-1 text-xl font-bold leading-snug">{{ anime?.title ?? '載入中…' }}</h2>
+        <h2 class="flex-1 font-serif text-xl leading-snug font-semibold">{{ anime?.title ?? '載入中…' }}</h2>
         <button
           type="button"
           class="grid size-8 shrink-0 place-items-center rounded-full text-muted hover:bg-surface-2"

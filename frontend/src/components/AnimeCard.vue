@@ -9,7 +9,7 @@ defineEmits<{ open: [id: number] }>()
 <template>
   <button
     type="button"
-    class="relative flex h-[4.5rem] w-full flex-col justify-between rounded-xl border px-3 py-2 text-left transition hover:-translate-y-px hover:shadow-sm"
+    class="relative flex h-[4.5rem] w-full flex-col justify-between rounded-md border px-3 py-2 text-left transition-colors hover:border-accent"
     :class="[
       item.is_tracked ? 'border-accent bg-accent-soft border-l-4' : 'border-line bg-surface',
       item.is_stale && 'opacity-45 grayscale',
