@@ -12,6 +12,8 @@
   --accent-text: #ffffff;
   --today: #c4302b;
   --today-soft: #f8e3e1;
+  --grid: rgb(43 76 155 / 0.075);
+  --binding: #1b2f63;
   color-scheme: light;
 }
 
@@ -28,6 +30,8 @@
     --accent-text: #121829;
     --today: #f07a6e;
     --today-soft: #3a2224;
+    --grid: rgb(147 171 234 / 0.055);
+    --binding: #0d1630;
     color-scheme: dark;
   }
 }
@@ -44,6 +48,8 @@
   --accent-text: #121829;
   --today: #f07a6e;
   --today-soft: #3a2224;
+  --grid: rgb(147 171 234 / 0.055);
+  --binding: #0d1630;
   color-scheme: dark;
 }
 
@@ -63,14 +69,28 @@
   --font-serif: "Noto Serif TC", "Songti TC", "PMingLiU", "MingLiU", serif;
 }
 
-html,
-body {
+html {
   background: var(--bg);
   color: var(--text);
 }
 
 body {
   -webkit-tap-highlight-color: transparent;
+}
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    repeating-linear-gradient(to bottom, transparent 0 29px, var(--bg) 29px 36px),
+    repeating-linear-gradient(to bottom, var(--grid) 0 1px, transparent 1px 28px, var(--grid) 28px 29px, transparent 29px 36px),
+    repeating-linear-gradient(to right, var(--grid) 0 1px, transparent 1px 28px);
+  background-position: center top;
+  -webkit-mask-image: linear-gradient(to bottom, #000 0, #000 35%, transparent 85%);
+  mask-image: linear-gradient(to bottom, #000 0, #000 35%, transparent 85%);
 }
 
 :focus-visible {

@@ -20,18 +20,28 @@ const leaf = {
 
 <template>
   <div class="grid gap-6 md:grid-cols-[minmax(0,17rem)_minmax(0,1fr)] md:items-start md:gap-10">
-    <header class="leaf bg-surface px-6 pt-8 pb-6 shadow-[0_1px_0_var(--border)] md:sticky md:top-24">
-      <div class="flex items-baseline justify-between text-sm text-muted">
-        <span>{{ leaf.year }}</span>
-        <span>{{ leaf.month }}</span>
+    <div class="pb-3 md:sticky md:top-24">
+      <div aria-hidden="true" class="flex h-7 items-center justify-around rounded-t-md bg-[var(--binding)] px-10">
+        <span class="size-2.5 rounded-full bg-bg shadow-[inset_0_1px_2px_rgb(0_0_0/0.5)]" />
+        <span class="size-2.5 rounded-full bg-bg shadow-[inset_0_1px_2px_rgb(0_0_0/0.5)]" />
       </div>
-      <p class="my-1 text-center font-serif text-[7.5rem] leading-none font-black text-today tabular-nums md:text-[9rem]">
-        {{ leaf.day }}
-      </p>
-      <p class="border-t border-line pt-3 text-center font-serif text-2xl font-semibold tracking-[0.3em]">
-        {{ leaf.weekday }}
-      </p>
-    </header>
+      <div class="relative">
+        <div aria-hidden="true" class="absolute inset-x-2 top-4 -bottom-3 -rotate-1 rounded-b-sm bg-surface-2" />
+        <div aria-hidden="true" class="absolute inset-x-1 top-4 -bottom-1.5 rounded-b-sm bg-surface shadow-[0_1px_0_var(--border)]" />
+        <header class="leaf relative bg-surface px-6 pt-7 pb-6 shadow-[0_1px_0_var(--border)]">
+          <div class="flex items-baseline justify-between text-sm text-muted">
+            <span>{{ leaf.year }}</span>
+            <span>{{ leaf.month }}</span>
+          </div>
+          <p class="my-1 text-center font-serif text-[7.5rem] leading-none font-black text-today tabular-nums md:text-[9rem]">
+            {{ leaf.day }}
+          </p>
+          <p class="border-t border-line pt-3 text-center font-serif text-2xl font-semibold tracking-[0.3em]">
+            {{ leaf.weekday }}
+          </p>
+        </header>
+      </div>
+    </div>
 
     <div class="max-w-[42rem]">
       <StateMessage
