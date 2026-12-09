@@ -21,7 +21,8 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name
 async def lifespan(app: FastAPI):
     init_db()
     stop = threading.Event()
-    start_inbox_watcher(stop)
+    if settings.inbox_enabled:
+        start_inbox_watcher(stop)
     yield
     stop.set()
 

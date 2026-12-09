@@ -2,14 +2,18 @@ from datetime import datetime
 from pathlib import Path
 
 from sqlalchemy import inspect, text
+from sqlalchemy.pool import NullPool
 from sqlmodel import Session, SQLModel, create_engine
 
-from app.config import settings
+from app.config import ON_VERCEL, settings
 
 if settings.database_url.startswith("sqlite:///"):
     Path(settings.database_url.removeprefix("sqlite:///")).parent.mkdir(parents=True, exist_ok=True)
-
-engine = create_engine(settings.database_url, connect_args={"check_same_thread": False})
+    engine = create_engine(settings.database_url, connect_args={"check_same_thread": False})
+elif ON_VERCEL:
+    engine = create_engine(settings.database_url, poolclass=NullPool)
+else:
+    engine = create_engine(settings.database_url, pool_pre_ping=True)
 
 
 def now() -> datetime:

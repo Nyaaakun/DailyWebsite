@@ -1,9 +1,12 @@
+import os
 from pathlib import Path
 
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 ROOT_DIR = Path(__file__).resolve().parents[2]
 BACKEND_DIR = ROOT_DIR / "backend"
+ON_VERCEL = bool(os.environ.get("VERCEL"))
 
 
 class Settings(BaseSettings):
@@ -11,14 +14,24 @@ class Settings(BaseSettings):
 
     database_url: str = f"sqlite:///{(BACKEND_DIR / 'data' / 'app.db').as_posix()}"
 
+    inbox_enabled: bool = not ON_VERCEL
     inbox_dir: Path = ROOT_DIR / "inbox"
     inbox_poll_seconds: int = 10
 
     ingest_api_key: str = ""
+    require_ingest_key: bool = ON_VERCEL
 
     anime_hide_after_days: int = 30
 
     frontend_dist: Path = ROOT_DIR / "frontend" / "dist"
+
+    @field_validator("database_url")
+    @classmethod
+    def _use_psycopg(cls, v: str) -> str:
+        for prefix in ("postgres://", "postgresql://"):
+            if v.startswith(prefix):
+                return "postgresql+psycopg://" + v.removeprefix(prefix)
+        return v
 
 
 settings = Settings()

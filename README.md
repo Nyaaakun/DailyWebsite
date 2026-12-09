@@ -36,6 +36,14 @@ cd frontend; npm run dev
 | `INBOX_POLL_SECONDS` | 10 | inbox 檢查間隔 |
 | `INGEST_API_KEY` | （空） | 設定後 POST /api/ingest 需帶 `X-API-Key` |
 
+## 部署到 Vercel
+
+- Vercel 專案的 Root Directory 留空（repo 根目錄），設定由根目錄的 `vercel.json` 提供
+- 前端打包到 `frontend/dist`，`/api/*` 由 `api/index.py`（FastAPI）處理
+- Vercel 環境變數：`DATABASE_URL`（Postgres，建議用 pooled 連線字串）、`INGEST_API_KEY`（必填，否則匯入 API 一律拒絕）
+- Vercel 上沒有 inbox：資料用 `POST https://<網站>/api/ingest` 加 `X-API-Key` 匯入；或讓本機後端的 `DATABASE_URL` 也指向同一個 Postgres，inbox 照常運作
+- 把本機 SQLite 資料搬到 Postgres：在 `backend/.env` 設好 `DATABASE_URL` 後執行 `backend\.venv\Scripts\python.exe scripts\migrate_to_postgres.py`
+
 ## 結構
 
 ```
