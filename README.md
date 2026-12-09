@@ -41,8 +41,19 @@ cd frontend; npm run dev
 - Vercel 專案的 Root Directory 留空（repo 根目錄），設定由根目錄的 `vercel.json` 提供
 - 前端打包到 `frontend/dist`，`/api/*` 由 `api/index.py`（FastAPI）處理
 - Vercel 環境變數：`DATABASE_URL`（Postgres，建議用 pooled 連線字串）、`INGEST_API_KEY`（必填，否則匯入 API 一律拒絕）
-- Vercel 上沒有 inbox：資料用 `POST https://<網站>/api/ingest` 加 `X-API-Key` 匯入；或讓本機後端的 `DATABASE_URL` 也指向同一個 Postgres，inbox 照常運作
+- Vercel 上沒有 inbox：資料用 `POST https://<網站>/api/ingest` 加 `X-API-Key` 匯入，或用下方的本機 inbox 匯入排程
 - 把本機 SQLite 資料搬到 Postgres：在 `backend/.env` 設好 `DATABASE_URL` 後執行 `backend\.venv\Scripts\python.exe scripts\migrate_to_postgres.py`
+
+## 本機 inbox 匯入排程（不需要開網站）
+
+`scripts\import_inbox.py` 只做一件事：把 `inbox\` 裡的 JSON 匯入 `backend/.env` 的 `DATABASE_URL`（Neon），成功移到 `processed\`、失敗移到 `failed\`。inbox 沒檔案時不會連資料庫。
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\install_import_task.ps1            # 安裝：每 5 分鐘執行一次
+powershell -ExecutionPolicy Bypass -File scripts\install_import_task.ps1 -Remove    # 移除
+```
+
+紀錄寫在 `inbox\import.log`。不要同時開著本機網站（`start.ps1`），兩者都會讀 inbox。
 
 ## 結構
 

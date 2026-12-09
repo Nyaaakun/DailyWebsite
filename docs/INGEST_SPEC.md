@@ -17,8 +17,8 @@ C:\Users\hp\Desktop\DailyWebsite\inbox\
 
 - 檔名建議：`news_2026-09-30.json`、`anime_2026-09-29.json`（檔名只要以 `.json` 結尾即可，內容才是判斷依據）
 - 編碼：**UTF-8**
-- 網站每 10 秒檢查一次，匯入成功 → 移到 `inbox\processed\`；格式錯誤 → 移到 `inbox\failed\`
-- 網站沒開也沒關係，下次啟動會自動補匯入
+- Windows 工作排程「DailyWebsite Inbox Import」每 5 分鐘檢查一次，匯入成功 → 移到 `inbox\processed\`；格式錯誤 → 移到 `inbox\failed\`
+- 電腦關機時放進來的檔案，開機後下一次排程會自動補匯入
 - （選用）若擔心檔案寫到一半被讀取，可以先寫成 `xxx.json.tmp`，寫完再改名為 `xxx.json`
 
 ### 方式 B：HTTP POST
