@@ -24,6 +24,14 @@ class Settings(BaseSettings):
     anime_hide_after_days: int = 30
 
     frontend_dist: Path = ROOT_DIR / "frontend" / "dist"
+    google_client_id: str = ""
+    google_client_secret: str = ""
+    allowed_emails: str = ""
+    session_days: int = 90
+
+    @property
+    def allowed_email_list(self) -> list[str]:
+        return [e.strip().lower() for e in self.allowed_emails.split(",") if e.strip()]
 
     @field_validator("database_url")
     @classmethod

@@ -41,8 +41,17 @@ cd frontend; npm run dev
 - Vercel 專案的 Root Directory 留空（repo 根目錄），設定由根目錄的 `vercel.json` 提供
 - 前端打包到 `frontend/dist`，`/api/*` 由 `api/index.py`（FastAPI）處理
 - Vercel 環境變數：`DATABASE_URL`（Postgres，建議用 pooled 連線字串）、`INGEST_API_KEY`（必填，否則匯入 API 一律拒絕）
+- Google 登入用的環境變數：`GOOGLE_CLIENT_ID`、`GOOGLE_CLIENT_SECRET`、`ALLOWED_EMAILS`（允許登入的 email，逗號分隔；第一個 email 會在第一次登入時接收舊的追蹤與評分；填 `*` 代表任何 Google 帳號都能登入）
 - Vercel 上沒有 inbox：資料用 `POST https://<網站>/api/ingest` 加 `X-API-Key` 匯入，或用下方的本機 inbox 匯入排程
 - 把本機 SQLite 資料搬到 Postgres：在 `backend/.env` 設好 `DATABASE_URL` 後執行 `backend\.venv\Scripts\python.exe scripts\migrate_to_postgres.py`
+
+## Google 登入
+
+整個網站要登入才能看，追蹤清單和評分每個帳號各自分開。網站不存密碼，只存 Google 帳號的 email、名字、頭像和登入 session（90 天，常用會自動延長）。匯入（`/api/ingest` 與 inbox）不需要登入。
+
+1. 到 Google Cloud Console 建立專案，設定「OAuth 同意畫面」（外部，只要 `openid`、`email`、`profile`）
+2. 建立「OAuth 用戶端 ID」（網頁應用程式），已授權的重新導向 URI 填 `https://<網站網址>/api/auth/callback`（本機測試可再加 `http://localhost:8000/api/auth/callback`）
+3. 把 Client ID、Client Secret 和允許名單填進 Vercel 環境變數（本機則是 `backend/.env`），重新部署
 
 ## 本機 inbox 匯入排程（不需要開網站）
 
@@ -61,6 +70,7 @@ powershell -ExecutionPolicy Bypass -File scripts\install_import_task.ps1 -Remove
 backend/app/
   main.py              入口（API + 提供前端）
   config.py            設定
+  auth/                Google 登入、session、每個人的追蹤與評分
   ingest/              匯入：inbox 監看 + POST API + 匯入紀錄
   modules/news|anime|digest/
 frontend/src/

@@ -1,0 +1,105 @@
+import secrets
+
+from fastapi import APIRouter, Depends, Query, Request, Response
+from fastapi.responses import RedirectResponse
+from pydantic import BaseModel
+from sqlmodel import Session
+
+from app.auth import service
+from app.auth.deps import SESSION_COOKIE, current_user, is_https, set_session_cookie
+from app.auth.models import User
+from app.config import settings
+from app.db import get_session
+
+router = APIRouter(prefix="/api/auth", tags=["auth"])
+
+STATE_COOKIE = "daily_oauth_state"
+
+
+class UserOut(BaseModel):
+    email: str
+    name: str
+    picture: str | None
+
+
+def _base_url(request: Request) -> str:
+    scheme = request.headers.get("x-forwarded-proto", request.url.scheme)
+    host = request.headers.get("x-forwarded-host") or request.headers.get("host") or request.url.netloc
+    return f"{scheme}://{host}"
+
+
+def _redirect_uri(request: Request) -> str:
+    return f"{_base_url(request)}/api/auth/callback"
+
+
+def _safe_next(path: str | None) -> str:
+    if not path or not path.startswith("/") or path.startswith("//") or path.startswith("/\\"):
+        return "/"
+    return path
+
+
+def _to_login(error: str) -> RedirectResponse:
+    res = RedirectResponse(f"/login?error={error}", status_code=303)
+    res.delete_cookie(STATE_COOKIE, path="/api/auth")
+    return res
+
+
+@router.get("/login")
+def login(request: Request, next: str | None = Query(None)):
+    if not settings.google_client_id or not settings.google_client_secret:
+        return _to_login("config")
+    state = secrets.token_urlsafe(24)
+    res = RedirectResponse(service.auth_url(_redirect_uri(request), state), status_code=303)
+    res.set_cookie(
+        STATE_COOKIE,
+        f"{state}|{_safe_next(next)}",
+        max_age=600,
+        httponly=True,
+        secure=is_https(request),
+        samesite="lax",
+        path="/api/auth",
+    )
+    return res
+
+
+@router.get("/callback")
+def callback(
+    request: Request,
+    code: str | None = None,
+    state: str | None = None,
+    error: str | None = None,
+    session: Session = Depends(get_session),
+):
+    saved_state, _, next_path = (request.cookies.get(STATE_COOKIE) or "").partition("|")
+    if error:
+        return _to_login("cancelled")
+    if not code or not state or not saved_state or not secrets.compare_digest(state, saved_state):
+        return _to_login("state")
+    try:
+        claims = service.exchange_code(code, _redirect_uri(request))
+    except service.AuthError as e:
+        return _to_login(e.code)
+    if not service.is_allowed(claims["email"]):
+        return _to_login("forbidden")
+
+    user = service.upsert_user(session, claims)
+    token = service.create_session(session, user)
+    res = RedirectResponse(_safe_next(next_path), status_code=303)
+    res.delete_cookie(STATE_COOKIE, path="/api/auth")
+    set_session_cookie(res, request, token)
+    return res
+
+
+@router.get("/me", response_model=UserOut)
+def me(user: User = Depends(current_user)):
+    return user
+
+
+@router.post("/logout", status_code=204)
+def logout(request: Request, session: Session = Depends(get_session)):
+    token = request.cookies.get(SESSION_COOKIE)
+    if token:
+        service.delete_session(session, token)
+    res = Response(status_code=204)
+    res.delete_cookie(SESSION_COOKIE, path="/")
+    return res

@@ -24,6 +24,7 @@ def init_db() -> None:
     from app.modules.anime import models as _anime  # noqa: F401
     from app.modules.news import models as _news  # noqa: F401
     from app.ingest import models as _ingest  # noqa: F401
+    from app.auth import models as _auth  # noqa: F401
 
     SQLModel.metadata.create_all(engine)
     _add_missing_columns()

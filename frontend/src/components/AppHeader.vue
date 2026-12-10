@@ -1,10 +1,22 @@
 <script setup lang="ts">
+import { useRouter } from 'vue-router'
+import { logout, user } from '../composables/useAuth'
+import { close as closePlayer } from '../composables/useSpeech'
 import { features } from '../features'
 import Icon from './Icon.vue'
 import LogoMark from './LogoMark.vue'
 import ThemeToggle from './ThemeToggle.vue'
 
 defineProps<{ width: string }>()
+
+const router = useRouter()
+const logoutIcon = 'M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16l-4-4 4-4M6 12h10'
+
+async function signOut() {
+  closePlayer()
+  await logout()
+  router.replace('/login')
+}
 </script>
 
 <template>
@@ -28,8 +40,32 @@ defineProps<{ width: string }>()
         </RouterLink>
       </nav>
 
-      <div class="ml-auto">
+      <div class="ml-auto flex items-center gap-1">
         <ThemeToggle />
+        <template v-if="user">
+          <img
+            v-if="user.picture"
+            :src="user.picture"
+            :alt="user.name"
+            :title="`${user.name}（${user.email}）`"
+            referrerpolicy="no-referrer"
+            class="ml-1 size-8 rounded-full"
+          />
+          <span
+            v-else
+            :title="`${user.name}（${user.email}）`"
+            class="ml-1 grid size-8 place-items-center rounded-full bg-accent-soft text-sm font-semibold text-accent"
+          >{{ user.name.slice(0, 1) }}</span>
+          <button
+            type="button"
+            class="grid size-9 place-items-center rounded-full text-muted transition hover:bg-surface-2 hover:text-fg"
+            aria-label="登出"
+            title="登出"
+            @click="signOut"
+          >
+            <Icon :d="logoutIcon" />
+          </button>
+        </template>
       </div>
     </div>
   </header>

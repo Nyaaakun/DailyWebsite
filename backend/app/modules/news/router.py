@@ -1,11 +1,12 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlmodel import Session
 
+from app.auth.deps import current_user
 from app.db import get_session
 from app.modules.news import service
 from app.modules.news.schemas import ArticleOut, NewsPageOut
 
-router = APIRouter(prefix="/api/news", tags=["news"])
+router = APIRouter(prefix="/api/news", tags=["news"], dependencies=[Depends(current_user)])
 
 
 @router.get("", response_model=NewsPageOut)

@@ -95,3 +95,9 @@ export interface Slide {
   image_url: string | null
   link: string
 }
+
+export interface User {
+  email: string
+  name: string
+  picture: string | null
+}

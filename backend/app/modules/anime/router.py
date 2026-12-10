@@ -1,6 +1,8 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlmodel import Session
 
+from app.auth.deps import current_user
+from app.auth.models import User
 from app.db import get_session
 from app.modules.anime import service
 from app.modules.anime.models import Anime
@@ -17,49 +19,50 @@ router = APIRouter(prefix="/api/anime", tags=["anime"])
 
 
 @router.get("/schedule", response_model=ScheduleOut)
-def schedule(session: Session = Depends(get_session)):
-    return service.get_schedule(session)
+def schedule(user: User = Depends(current_user), session: Session = Depends(get_session)):
+    return service.get_schedule(session, user.id)
 
 
 @router.get("/search", response_model=list[AnimeSearchOut])
 def search(
     q: str = Query("", max_length=100),
     limit: int = Query(20, ge=1, le=50),
+    user: User = Depends(current_user),
     session: Session = Depends(get_session),
 ):
-    return service.search(session, q, limit)
+    return service.search(session, user.id, q, limit)
 
 
 @router.get("/tracked", response_model=TrackedOut)
-def tracked(session: Session = Depends(get_session)):
-    return service.tracked(session)
+def tracked(user: User = Depends(current_user), session: Session = Depends(get_session)):
+    return service.tracked(session, user.id)
 
 
 @router.get("/{anime_id}", response_model=AnimeDetailOut)
-def detail(anime_id: int, session: Session = Depends(get_session)):
+def detail(anime_id: int, user: User = Depends(current_user), session: Session = Depends(get_session)):
     anime = session.get(Anime, anime_id)
     if not anime:
         raise HTTPException(404, "Anime not found")
-    return service.to_detail(anime)
+    return service.to_detail(anime, service.get_state(session, user.id, anime.id))
 
 
 @router.patch("/{anime_id}/track", response_model=AnimeDetailOut)
-def track(anime_id: int, body: TrackIn, session: Session = Depends(get_session)):
+def track(
+    anime_id: int, body: TrackIn, user: User = Depends(current_user), session: Session = Depends(get_session)
+):
     anime = session.get(Anime, anime_id)
     if not anime:
         raise HTTPException(404, "Anime not found")
-    anime.is_tracked = body.is_tracked
-    session.commit()
-    session.refresh(anime)
-    return service.to_detail(anime)
+    state = service.update_state(session, user.id, anime, is_tracked=body.is_tracked)
+    return service.to_detail(anime, state)
 
 
 @router.put("/{anime_id}/rating", response_model=AnimeDetailOut)
-def rate(anime_id: int, body: RatingIn, session: Session = Depends(get_session)):
+def rate(
+    anime_id: int, body: RatingIn, user: User = Depends(current_user), session: Session = Depends(get_session)
+):
     anime = session.get(Anime, anime_id)
     if not anime:
         raise HTTPException(404, "Anime not found")
-    anime.rating = body.rating
-    session.commit()
-    session.refresh(anime)
-    return service.to_detail(anime)
+    state = service.update_state(session, user.id, anime, rating=body.rating)
+    return service.to_detail(anime, state)

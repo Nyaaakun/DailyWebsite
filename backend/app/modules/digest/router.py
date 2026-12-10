@@ -4,6 +4,8 @@ from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 from sqlmodel import Session
 
+from app.auth.deps import current_user
+from app.auth.models import User
 from app.db import get_session
 from app.modules.anime import service as anime_service
 from app.modules.news import service as news_service
@@ -25,7 +27,7 @@ class DigestOut(BaseModel):
 
 
 @router.get("/today", response_model=DigestOut)
-def today(session: Session = Depends(get_session)):
+def today(user: User = Depends(current_user), session: Session = Depends(get_session)):
     slides: list[Slide] = []
 
     day = news_service.latest_day(session)
@@ -45,7 +47,7 @@ def today(session: Session = Depends(get_session)):
                 )
             )
 
-    latest, updated = anime_service.latest_updates(session)
+    latest, updated = anime_service.latest_updates(session, user.id)
     if latest:
         slides.append(
             Slide(

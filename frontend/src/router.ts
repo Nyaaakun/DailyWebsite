@@ -1,8 +1,10 @@
 import { createRouter, createWebHistory } from 'vue-router'
+import { loadUser } from './composables/useAuth'
 
 export const router = createRouter({
   history: createWebHistory(),
   routes: [
+    { path: '/login', component: () => import('./pages/Login.vue'), meta: { public: true } },
     { path: '/', component: () => import('./pages/Home.vue') },
     { path: '/news', component: () => import('./pages/NewsList.vue') },
     { path: '/news/:id', component: () => import('./pages/NewsDetail.vue') },
@@ -11,3 +13,13 @@ export const router = createRouter({
   ],
   scrollBehavior: (_to, _from, saved) => saved ?? { top: 0 },
 })
+
+router.beforeEach(async (to) => {
+  const u = await loadUser()
+  if (to.meta.public) return u && to.path === '/login' ? safeNext(to.query.next) : true
+  if (!u) return { path: '/login', query: { next: to.fullPath } }
+})
+
+function safeNext(next: unknown) {
+  return typeof next === 'string' && next.startsWith('/') && !next.startsWith('//') ? next : '/'
+}

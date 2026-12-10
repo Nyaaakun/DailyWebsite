@@ -2,6 +2,7 @@ from datetime import date as Date, timedelta
 
 from sqlmodel import Session, col, select
 
+from app.auth.models import UserAnime
 from app.config import settings
 from app.db import now
 from app.modules.anime.models import Anime, AnimePlatform
@@ -50,10 +51,17 @@ def ingest_anime(session: Session, payload: AnimeIngest) -> int:
     return count
 
 
-def get_schedule(session: Session, today: Date | None = None) -> ScheduleOut:
+def tracked_ids(session: Session, user_id: int) -> set[int]:
+    return set(session.exec(
+        select(UserAnime.anime_id).where(UserAnime.user_id == user_id, UserAnime.is_tracked == True)  # noqa: E712
+    ).all())
+
+
+def get_schedule(session: Session, user_id: int, today: Date | None = None) -> ScheduleOut:
     today = today or Date.today()
     cutoff = today - timedelta(days=settings.anime_hide_after_days)
     visible = session.exec(select(Anime).where(Anime.last_updated_date >= cutoff)).all()
+    mine = tracked_ids(session, user_id)
 
     columns = []
     for weekday in range(7):
@@ -65,7 +73,7 @@ def get_schedule(session: Session, today: Date | None = None) -> ScheduleOut:
                 title=a.title,
                 latest_episode=a.latest_episode,
                 last_updated_date=a.last_updated_date,
-                is_tracked=a.is_tracked,
+                is_tracked=a.id in mine,
                 is_stale=a.last_updated_date < latest,
             )
             for a in in_col
@@ -81,7 +89,7 @@ def get_schedule(session: Session, today: Date | None = None) -> ScheduleOut:
     )
 
 
-def latest_updates(session: Session) -> tuple[Date | None, list[Anime]]:
+def latest_updates(session: Session, user_id: int) -> tuple[Date | None, list[Anime]]:
     latest = session.exec(
         select(Anime.last_updated_date).order_by(Anime.last_updated_date.desc())
     ).first()
@@ -90,11 +98,12 @@ def latest_updates(session: Session) -> tuple[Date | None, list[Anime]]:
     items = session.exec(
         select(Anime).where(Anime.last_updated_date == latest).order_by(Anime.title)
     ).all()
-    items = sorted(items, key=lambda a: not a.is_tracked)
+    mine = tracked_ids(session, user_id)
+    items = sorted(items, key=lambda a: a.id not in mine)
     return latest, items
 
 
-def search(session: Session, q: str, limit: int) -> list[AnimeSearchOut]:
+def search(session: Session, user_id: int, q: str, limit: int) -> list[AnimeSearchOut]:
     q = q.strip()
     if not q:
         return []
@@ -105,7 +114,18 @@ def search(session: Session, q: str, limit: int) -> list[AnimeSearchOut]:
         .order_by(col(Anime.title).ilike(q + "%").desc(), col(Anime.last_updated_date).desc())
         .limit(limit)
     ).all()
-    return [AnimeSearchOut.model_validate(a, from_attributes=True) for a in rows]
+    mine = tracked_ids(session, user_id)
+    return [
+        AnimeSearchOut(
+            id=a.id,
+            title=a.title,
+            weekday=a.weekday,
+            latest_episode=a.latest_episode,
+            last_updated_date=a.last_updated_date,
+            is_tracked=a.id in mine,
+        )
+        for a in rows
+    ]
 
 
 SEASON_NAMES = ("冬", "春", "夏", "秋")
@@ -125,8 +145,12 @@ def season_label(d: Date) -> str:
     return f"{year} {SEASON_NAMES[q]}季"
 
 
-def tracked(session: Session) -> TrackedOut:
-    items = session.exec(select(Anime).where(Anime.is_tracked == True)).all()  # noqa: E712
+def tracked(session: Session, user_id: int) -> TrackedOut:
+    items = session.exec(
+        select(Anime)
+        .join(UserAnime, UserAnime.anime_id == Anime.id)
+        .where(UserAnime.user_id == user_id, UserAnime.is_tracked == True)  # noqa: E712
+    ).all()
     groups: dict[tuple[int, int], list[Anime]] = {}
     for a in items:
         groups.setdefault(season_of(start_date(a)), []).append(a)
@@ -155,7 +179,7 @@ def tracked(session: Session) -> TrackedOut:
     return TrackedOut(total=len(items), seasons=seasons)
 
 
-def to_detail(a: Anime) -> AnimeDetailOut:
+def to_detail(a: Anime, state: UserAnime | None) -> AnimeDetailOut:
     return AnimeDetailOut(
         id=a.id,
         title=a.title,
@@ -166,7 +190,25 @@ def to_detail(a: Anime) -> AnimeDetailOut:
         official_url=a.official_url,
         premiere_date=a.premiere_date,
         start_season=season_label(start_date(a)),
-        is_tracked=a.is_tracked,
-        rating=a.rating,
+        is_tracked=bool(state and state.is_tracked),
+        rating=state.rating if state else None,
         platforms=[PlatformOut(name=p.name, url=p.url) for p in a.platforms],
     )
+
+
+def get_state(session: Session, user_id: int, anime_id: int) -> UserAnime | None:
+    return session.get(UserAnime, (user_id, anime_id))
+
+
+def update_state(session: Session, user_id: int, anime: Anime, **changes) -> UserAnime | None:
+    state = get_state(session, user_id, anime.id) or UserAnime(user_id=user_id, anime_id=anime.id)
+    for k, v in changes.items():
+        setattr(state, k, v)
+    if state.is_tracked or state.rating is not None:
+        session.add(state)
+        session.commit()
+        return state
+    if state in session:
+        session.delete(state)
+        session.commit()
+    return None
