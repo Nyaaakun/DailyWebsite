@@ -2,17 +2,19 @@ from datetime import date as Date
 
 from pydantic import BaseModel, Field
 
+from app.urls import WebUrl
+
 
 class PlatformIn(BaseModel):
     name: str = Field(min_length=1)
-    url: str | None = None
+    url: WebUrl | None = None
 
 
 class AnimeItemIn(BaseModel):
     title: str = Field(min_length=1)
     episode: str | int | None = ""
     synopsis: str | None = ""
-    official_url: str | None = None
+    official_url: WebUrl | None = None
     premiere_date: Date | None = None
     platforms: list[PlatformIn] | None = []
 

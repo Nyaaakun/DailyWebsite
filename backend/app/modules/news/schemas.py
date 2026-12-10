@@ -2,10 +2,12 @@ from datetime import date as Date
 
 from pydantic import BaseModel, Field
 
+from app.urls import WebUrl
+
 
 class SourceIn(BaseModel):
     name: str = Field(min_length=1)
-    url: str = Field(min_length=1)
+    url: WebUrl
 
 
 class ArticleIn(BaseModel):
@@ -14,7 +16,7 @@ class ArticleIn(BaseModel):
     content: str = Field(min_length=1)
     analysis: str = Field(min_length=1)
     sources: list[SourceIn] = Field(min_length=1)
-    image_url: str | None = None
+    image_url: WebUrl | None = None
 
 
 class NewsIngest(BaseModel):

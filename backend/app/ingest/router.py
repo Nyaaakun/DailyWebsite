@@ -1,3 +1,5 @@
+import secrets
+
 from fastapi import APIRouter, Body, Depends, Header, HTTPException
 from sqlmodel import Session, select
 
@@ -14,7 +16,7 @@ def check_key(x_api_key: str | None = Header(default=None)):
         if settings.require_ingest_key:
             raise HTTPException(503, "INGEST_API_KEY is not configured on the server")
         return
-    if x_api_key != settings.ingest_api_key:
+    if not x_api_key or not secrets.compare_digest(x_api_key.encode(), settings.ingest_api_key.encode()):
         raise HTTPException(401, "Invalid API key")
 
 

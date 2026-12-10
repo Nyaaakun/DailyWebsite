@@ -138,5 +138,6 @@ curl -X POST http://localhost:8000/api/ingest -H "Content-Type: application/json
 >
 > 規則：
 > - 作品名稱 `title` 必須使用固定寫法（統一使用官方繁體中文名稱，季數固定寫成「第二季」這種格式），同一部作品每次都要一模一樣。
+> - 所有網址（`url`、`image_url`、`official_url`）都必須是 `http://` 或 `https://` 開頭的完整網址，沒有網址就填 `null`。
 > - 只輸出純 JSON，不要加註解或 Markdown。
 > - 格式範例見 `C:\Users\hp\Desktop\DailyWebsite\docs\examples\`。
