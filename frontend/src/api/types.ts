@@ -110,6 +110,7 @@ export interface AllowedEmail {
   created_at: string | null
   name: string | null
   last_login_at: string | null
+  subscriptions: SubscriptionKind[]
 }
 
 export type SubscriptionKind = 'news' | 'anime'

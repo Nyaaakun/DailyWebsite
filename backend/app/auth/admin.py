@@ -8,6 +8,7 @@ from sqlmodel import Session, delete, select
 from app.auth.deps import require_admin
 from app.auth.models import AllowedEmail, User, UserSession
 from app.db import get_session
+from app.notify.models import KINDS, Subscription
 
 router = APIRouter(prefix="/api/admin", tags=["admin"])
 
@@ -21,6 +22,7 @@ class AllowedEmailOut(BaseModel):
     created_at: datetime | None
     name: str | None
     last_login_at: datetime | None
+    subscriptions: list[str] = []
 
 
 class AllowedEmailIn(BaseModel):
@@ -45,9 +47,13 @@ def _list(session: Session) -> list[AllowedEmailOut]:
         if a.email not in admin_emails:
             rows.append(AllowedEmailOut(email=a.email, source="list", added_by=a.added_by,
                                         created_at=a.created_at, name=None, last_login_at=None))
+    subs: dict[int, set[str]] = {}
+    for s in session.exec(select(Subscription)).all():
+        subs.setdefault(s.user_id, set()).add(s.kind)
     for r in rows:
         if u := users.get(r.email):
             r.name, r.last_login_at = u.name, u.last_login_at
+            r.subscriptions = [k for k in KINDS if k in subs.get(u.id, set())]
     return rows
 
 

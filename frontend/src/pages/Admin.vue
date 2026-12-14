@@ -6,6 +6,8 @@ import StateMessage from '../components/StateMessage.vue'
 import { user } from '../composables/useAuth'
 import { useFetch } from '../composables/useFetch'
 
+const SUBSCRIPTION_LABELS = { news: '新聞', anime: '動畫' } as const
+
 const { data, loading, error } = useFetch(api.allowedEmails)
 
 const email = ref('')
@@ -101,6 +103,15 @@ function formatTime(iso: string | null) {
             <p class="mt-0.5 text-xs text-muted">
               <template v-if="row.last_login_at">{{ row.name }}，最後登入 {{ formatTime(row.last_login_at) }}</template>
               <template v-else>還沒登入過</template>
+            </p>
+            <p class="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs">
+              <span class="text-muted">訂閱：</span>
+              <span
+                v-for="k in row.subscriptions"
+                :key="k"
+                class="rounded-full bg-accent-soft px-2 py-0.5 text-accent"
+              >{{ SUBSCRIPTION_LABELS[k] }}</span>
+              <span v-if="!row.subscriptions.length" class="text-muted">無</span>
             </p>
           </div>
           <span

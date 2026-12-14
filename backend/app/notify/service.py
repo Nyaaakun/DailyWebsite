@@ -25,10 +25,6 @@ def today_tw() -> Date:
     return datetime.now(TAIPEI).date()
 
 
-def _md(d: Date) -> str:
-    return f"{d.month}/{d.day}"
-
-
 def _footer(path: str, page: str) -> list[str]:
     lines = ["", "—"]
     if settings.public_url:
@@ -50,13 +46,13 @@ def compose_anime(session: Session, user: User, day: Date) -> dict:
     items = [a for a in session.exec(select(Anime).where(Anime.last_updated_date == day)).all() if a.id in mine]
     items.sort(key=lambda a: a.title)
     yesterday = day == today_tw() - timedelta(days=1)
-    when = f"昨天（{_md(day)} {WEEKDAYS[day.weekday()]}）" if yesterday else f"{_md(day)}（{WEEKDAYS[day.weekday()]}）"
+    when = f"昨天（{day.isoformat()} {WEEKDAYS[day.weekday()]}）" if yesterday else f"{day.isoformat()}（{WEEKDAYS[day.weekday()]}）"
 
     if not items:
-        subject = f"追番提醒 {_md(day)}（無更新）"
+        subject = f"追番提醒 {day.isoformat()}（無更新）"
         lines = ["今日無更新", "", f"{when}你追蹤的作品沒有新的集數。"]
     else:
-        subject = f"追番提醒 {_md(day)}" + ("（昨天更新）" if yesterday else "")
+        subject = f"追番提醒 {day.isoformat()}" + ("（昨天更新）" if yesterday else "")
         lines = [f"{when}更新：", ""]
         for a in items:
             platforms = " / ".join(p.name for p in a.platforms) or "台灣平台未確認"
