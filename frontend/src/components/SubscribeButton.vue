@@ -2,7 +2,6 @@
 import { computed, ref } from 'vue'
 import { api } from '../api/client'
 import type { SubscriptionKind, Subscriptions } from '../api/types'
-import { user } from '../composables/useAuth'
 import Icon from './Icon.vue'
 
 const props = defineProps<{ kind: SubscriptionKind }>()
@@ -16,9 +15,8 @@ api.subscriptions().then((s) => (state.value = s)).catch(() => null)
 const on = computed(() => !!state.value?.[props.kind])
 const what = computed(() => (props.kind === 'news' ? '每日新聞' : '追番提醒'))
 const hint = computed(() => {
-  const to = user.value?.email ?? '你的信箱'
   const when = props.kind === 'news' ? '每天新聞匯入後' : '每天動畫匯入後'
-  return on.value ? `${when}會寄${what.value}到 ${to}。按一下取消訂閱。` : `${when}把${what.value}寄到 ${to}。`
+  return on.value ? `${when}會寄${what.value}到你的信箱。按一下取消訂閱。` : `${when}把${what.value}寄到你的信箱。`
 })
 
 const mail = 'M4 6h16v12H4zM4 7l8 6 8-6'
