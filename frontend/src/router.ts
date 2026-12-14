@@ -9,6 +9,7 @@ export const router = createRouter({
     { path: '/news', component: () => import('./pages/NewsList.vue') },
     { path: '/news/:id', component: () => import('./pages/NewsDetail.vue') },
     { path: '/anime', component: () => import('./pages/AnimeSchedule.vue'), meta: { wide: true } },
+    { path: '/admin', component: () => import('./pages/Admin.vue'), meta: { admin: true } },
     { path: '/:pathMatch(.*)*', redirect: '/' },
   ],
   scrollBehavior: (_to, _from, saved) => saved ?? { top: 0 },
@@ -18,6 +19,7 @@ router.beforeEach(async (to) => {
   const u = await loadUser()
   if (to.meta.public) return u && to.path === '/login' ? safeNext(to.query.next) : true
   if (!u) return { path: '/login', query: { next: to.fullPath } }
+  if (to.meta.admin && !u.is_admin) return '/'
 })
 
 function safeNext(next: unknown) {

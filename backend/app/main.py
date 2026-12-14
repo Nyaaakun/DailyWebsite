@@ -6,6 +6,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
+from app.auth.admin import router as admin_router
 from app.auth.router import router as auth_router
 from app.config import settings
 from app.db import init_db
@@ -30,7 +31,7 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="Daily Website", lifespan=lifespan)
 
-for r in (auth_router, news_router, anime_router, digest_router, ingest_router):
+for r in (auth_router, admin_router, news_router, anime_router, digest_router, ingest_router):
     app.include_router(r)
 
 

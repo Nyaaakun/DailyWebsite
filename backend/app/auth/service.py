@@ -10,7 +10,7 @@ from datetime import timedelta
 
 from sqlmodel import Session, delete, select
 
-from app.auth.models import User, UserAnime, UserSession, as_utc, utcnow
+from app.auth.models import AllowedEmail, User, UserSession, as_utc, utcnow
 from app.config import settings
 
 GOOGLE_AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth"
@@ -67,16 +67,21 @@ def exchange_code(code: str, redirect_uri: str) -> dict:
     return claims
 
 
-def is_allowed(email: str) -> bool:
-    allowed = settings.allowed_email_list
-    return "*" in allowed or email.lower() in allowed
+def is_admin(user: User) -> bool:
+    return bool(user.is_admin)
+
+
+def is_allowed(session: Session, email: str) -> bool:
+    email = email.lower()
+    if session.get(AllowedEmail, email) is not None:
+        return True
+    return session.exec(select(User.id).where(User.email == email, User.is_admin == True)).first() is not None  # noqa: E712
 
 
 def upsert_user(session: Session, claims: dict) -> User:
     email = claims["email"].lower()
     user = session.exec(select(User).where(User.email == email)).first()
-    is_new = user is None
-    if is_new:
+    if user is None:
         user = User(email=email)
         session.add(user)
     user.name = claims.get("name") or email
@@ -84,24 +89,8 @@ def upsert_user(session: Session, claims: dict) -> User:
     user.last_login_at = utcnow()
     session.commit()
     session.refresh(user)
-    if is_new:
-        _adopt_legacy_anime(session, user)
     return user
 
-
-def _adopt_legacy_anime(session: Session, user: User) -> None:
-    from app.modules.anime.models import Anime
-
-    allowed = settings.allowed_email_list
-    owner = next((e for e in allowed if e != "*"), None)
-    if user.email != owner or session.exec(select(UserAnime)).first():
-        return
-    legacy = session.exec(
-        select(Anime).where((Anime.is_tracked == True) | (Anime.rating != None))  # noqa: E711, E712
-    ).all()
-    for a in legacy:
-        session.add(UserAnime(user_id=user.id, anime_id=a.id, is_tracked=a.is_tracked, rating=a.rating))
-    session.commit()
 
 
 def _hash(token: str) -> str:

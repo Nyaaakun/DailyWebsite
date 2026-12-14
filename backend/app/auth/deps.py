@@ -29,8 +29,14 @@ def current_user(request: Request, response: Response, session: Session = Depend
     token = request.cookies.get(SESSION_COOKIE)
     s = service.find_session(session, token) if token else None
     user = session.get(User, s.user_id) if s else None
-    if not user or not service.is_allowed(user.email):
+    if not user or not service.is_allowed(session, user.email):
         raise HTTPException(401, "Not signed in")
     if service.renew_if_needed(session, s):
         set_session_cookie(response, request, token)
+    return user
+
+
+def require_admin(user: User = Depends(current_user)) -> User:
+    if not service.is_admin(user):
+        raise HTTPException(403, "Admin only")
     return user

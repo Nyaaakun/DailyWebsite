@@ -1,0 +1,85 @@
+import re
+from datetime import datetime
+
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel, field_validator
+from sqlmodel import Session, delete, select
+
+from app.auth.deps import require_admin
+from app.auth.models import AllowedEmail, User, UserSession
+from app.db import get_session
+
+router = APIRouter(prefix="/api/admin", tags=["admin"])
+
+EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+
+
+class AllowedEmailOut(BaseModel):
+    email: str
+    source: str
+    added_by: str
+    created_at: datetime | None
+    name: str | None
+    last_login_at: datetime | None
+
+
+class AllowedEmailIn(BaseModel):
+    email: str
+
+    @field_validator("email")
+    @classmethod
+    def _valid(cls, v: str) -> str:
+        v = v.strip().lower()
+        if len(v) > 254 or not EMAIL_RE.match(v):
+            raise ValueError("Email 格式不正確")
+        return v
+
+
+def _list(session: Session) -> list[AllowedEmailOut]:
+    users = {u.email: u for u in session.exec(select(User)).all()}
+    admins = [u for u in users.values() if u.is_admin]
+    rows = [AllowedEmailOut(email=u.email, source="admin", added_by="", created_at=None,
+                            name=None, last_login_at=None) for u in sorted(admins, key=lambda u: u.id)]
+    admin_emails = {u.email for u in admins}
+    for a in session.exec(select(AllowedEmail).order_by(AllowedEmail.created_at)).all():
+        if a.email not in admin_emails:
+            rows.append(AllowedEmailOut(email=a.email, source="list", added_by=a.added_by,
+                                        created_at=a.created_at, name=None, last_login_at=None))
+    for r in rows:
+        if u := users.get(r.email):
+            r.name, r.last_login_at = u.name, u.last_login_at
+    return rows
+
+
+def _is_admin_email(session: Session, email: str) -> bool:
+    return session.exec(select(User.id).where(User.email == email, User.is_admin == True)).first() is not None  # noqa: E712
+
+
+@router.get("/allowed-emails", response_model=list[AllowedEmailOut])
+def list_allowed(_: User = Depends(require_admin), session: Session = Depends(get_session)):
+    return _list(session)
+
+
+@router.post("/allowed-emails", response_model=list[AllowedEmailOut], status_code=201)
+def add_allowed(body: AllowedEmailIn, admin: User = Depends(require_admin), session: Session = Depends(get_session)):
+    if _is_admin_email(session, body.email) or session.get(AllowedEmail, body.email):
+        raise HTTPException(409, "這個 email 已經在名單裡")
+    session.add(AllowedEmail(email=body.email, added_by=admin.email))
+    session.commit()
+    return _list(session)
+
+
+@router.delete("/allowed-emails/{email}", response_model=list[AllowedEmailOut])
+def remove_allowed(email: str, _: User = Depends(require_admin), session: Session = Depends(get_session)):
+    email = email.strip().lower()
+    if _is_admin_email(session, email):
+        raise HTTPException(400, "管理者不能從名單移除")
+    row = session.get(AllowedEmail, email)
+    if not row:
+        raise HTTPException(404, "名單裡沒有這個 email")
+    session.delete(row)
+    user = session.exec(select(User).where(User.email == email)).first()
+    if user:
+        session.exec(delete(UserSession).where(UserSession.user_id == user.id))
+    session.commit()
+    return _list(session)

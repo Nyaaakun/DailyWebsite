@@ -1,6 +1,6 @@
 import { forgetUser } from '../composables/useAuth'
 import { router } from '../router'
-import type { AnimeDetail, AnimeSearchItem, Article, NewsPage, Schedule, Slide, Tracked } from './types'
+import type { AllowedEmail, AnimeDetail, AnimeSearchItem, Article, NewsPage, Schedule, Slide, Tracked } from './types'
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(path, {
@@ -13,7 +13,10 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     router.replace({ path: '/login', query: { next } })
     throw new Error('請先登入')
   }
-  if (!res.ok) throw new Error(`${res.status} ${res.statusText}`)
+  if (!res.ok) {
+    const body = await res.json().catch(() => null)
+    throw new Error(typeof body?.detail === 'string' ? body.detail : `${res.status} ${res.statusText}`)
+  }
   return res.json()
 }
 
@@ -32,4 +35,9 @@ export const api = {
       method: 'PATCH',
       body: JSON.stringify({ is_tracked: isTracked }),
     }),
+  allowedEmails: () => request<AllowedEmail[]>('/api/admin/allowed-emails'),
+  addAllowedEmail: (email: string) =>
+    request<AllowedEmail[]>('/api/admin/allowed-emails', { method: 'POST', body: JSON.stringify({ email }) }),
+  removeAllowedEmail: (email: string) =>
+    request<AllowedEmail[]>(`/api/admin/allowed-emails/${encodeURIComponent(email)}`, { method: 'DELETE' }),
 }

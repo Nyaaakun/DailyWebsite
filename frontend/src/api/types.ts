@@ -100,4 +100,14 @@ export interface User {
   email: string
   name: string
   picture: string | null
+  is_admin: boolean
+}
+
+export interface AllowedEmail {
+  email: string
+  source: 'admin' | 'list'
+  added_by: string
+  created_at: string | null
+  name: string | null
+  last_login_at: string | null
 }

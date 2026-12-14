@@ -20,6 +20,7 @@ class UserOut(BaseModel):
     email: str
     name: str
     picture: str | None
+    is_admin: bool
 
 
 def _base_url(request: Request) -> str:
@@ -79,7 +80,7 @@ def callback(
         claims = service.exchange_code(code, _redirect_uri(request))
     except service.AuthError as e:
         return _to_login(e.code)
-    if not service.is_allowed(claims["email"]):
+    if not service.is_allowed(session, claims["email"]):
         return _to_login("forbidden")
 
     user = service.upsert_user(session, claims)
@@ -92,7 +93,7 @@ def callback(
 
 @router.get("/me", response_model=UserOut)
 def me(user: User = Depends(current_user)):
-    return user
+    return UserOut(email=user.email, name=user.name, picture=user.picture, is_admin=service.is_admin(user))
 
 
 @router.post("/logout", status_code=204)

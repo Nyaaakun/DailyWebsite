@@ -18,6 +18,7 @@ class User(SQLModel, table=True):
     email: str = Field(unique=True, index=True)
     name: str = ""
     picture: str | None = None
+    is_admin: bool = False
     created_at: datetime = Field(default_factory=utcnow)
     last_login_at: datetime = Field(default_factory=utcnow)
 
@@ -39,3 +40,11 @@ class UserAnime(SQLModel, table=True):
     anime_id: int = Field(foreign_key="anime.id", primary_key=True, index=True)
     is_tracked: bool = False
     rating: int | None = None
+
+
+class AllowedEmail(SQLModel, table=True):
+    __tablename__ = "allowed_email"
+
+    email: str = Field(primary_key=True)
+    added_by: str = ""
+    created_at: datetime = Field(default_factory=utcnow)

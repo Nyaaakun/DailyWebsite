@@ -10,6 +10,7 @@ import ThemeToggle from './ThemeToggle.vue'
 defineProps<{ width: string }>()
 
 const router = useRouter()
+const adminIcon = 'M12 3 4 6v6c0 4.5 3.4 8.2 8 9 4.6-.8 8-4.5 8-9V6l-8-3ZM9 12l2 2 4-4'
 const logoutIcon = 'M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16l-4-4 4-4M6 12h10'
 
 async function signOut() {
@@ -43,6 +44,16 @@ async function signOut() {
       <div class="ml-auto flex items-center gap-1">
         <ThemeToggle />
         <template v-if="user">
+          <RouterLink
+            v-if="user.is_admin"
+            to="/admin"
+            class="grid size-9 place-items-center rounded-full text-muted transition hover:bg-surface-2 hover:text-fg"
+            active-class="!bg-accent-soft !text-accent"
+            aria-label="管理"
+            title="管理"
+          >
+            <Icon :d="adminIcon" />
+          </RouterLink>
           <img
             v-if="user.picture"
             :src="user.picture"
