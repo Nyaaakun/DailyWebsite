@@ -15,6 +15,7 @@ from app.ingest.service import start_inbox_watcher
 from app.modules.anime.router import router as anime_router
 from app.modules.digest.router import router as digest_router
 from app.modules.news.router import router as news_router
+from app.notify.router import router as notify_router
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 
@@ -31,7 +32,7 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="Daily Website", lifespan=lifespan)
 
-for r in (auth_router, admin_router, news_router, anime_router, digest_router, ingest_router):
+for r in (auth_router, admin_router, news_router, anime_router, digest_router, ingest_router, notify_router):
     app.include_router(r)
 
 

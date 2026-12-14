@@ -7,6 +7,7 @@ import AnimeCard from '../components/AnimeCard.vue'
 import AnimeDetail from '../components/AnimeDetail.vue'
 import AnimeSearch from '../components/AnimeSearch.vue'
 import StateMessage from '../components/StateMessage.vue'
+import SubscribeButton from '../components/SubscribeButton.vue'
 import TrackedList from '../components/TrackedList.vue'
 import { useFetch } from '../composables/useFetch'
 import { formatShort, WEEKDAYS, WEEKDAYS_SHORT } from '../utils/date'
@@ -79,6 +80,8 @@ function close() {
           @click="setView(true)"
         >追蹤清單<span v-if="tracked" class="ml-1 text-xs opacity-80">{{ tracked.total }}</span></button>
       </div>
+
+      <SubscribeButton kind="anime" />
 
       <div class="flex w-full items-center gap-3 sm:ml-auto sm:w-auto">
         <label

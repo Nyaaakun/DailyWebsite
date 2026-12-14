@@ -53,9 +53,19 @@ cd frontend; npm run dev
 2. 建立「OAuth 用戶端 ID」（網頁應用程式），已授權的重新導向 URI 填 `https://<網站網址>/api/auth/callback`（本機測試可再加 `http://localhost:8000/api/auth/callback`）
 3. 把 Client ID 和 Client Secret 填進 Vercel 環境變數（本機則是 `backend/.env`），重新部署
 
+## Email 訂閱通知
+
+新聞頁和動畫頁有「訂閱 email」按鈕。資料匯入後，Vercel 會替訂閱者準備最新一天的新聞信（國際、科技各一封）；動畫只列訂閱者自己追蹤、而且當天有更新的作品，都沒有更新就寄一封「今日無更新」。每人每天每種最多一封，不會重複。信件由 Google Apps Script 在你的 Gmail 建立成草稿，再由你自己的寄信程式寄出。
+
+1. 在 Gmail 帳號建立 Apps Script，貼上 `docs/notify_apps_script.gs`；在「專案設定」勾選顯示 `appsscript.json`，內容換成 `docs/notify_appsscript.json`（只要求 `gmail.compose` 權限：能建立草稿，不能讀取或刪除信件）
+2. 指令碼屬性：`NOTIFY_SECRET`（必填，一串亂碼）、`SENDER_NAME`（選填，寄件人顯示名稱；不設就用 Gmail 帳號本身的名稱）
+3. 部署成網頁應用程式（執行身分：我；存取權：所有人）
+4. Vercel 環境變數：`APPS_SCRIPT_URL`（部署網址）、`APPS_SCRIPT_SECRET`（同 `NOTIFY_SECRET`）。信裡的網站連結預設用 Vercel 的正式網址，有自訂網域時另設 `PUBLIC_URL`
+5. 觸發方式：用 `POST /api/ingest` 匯入時會自動寄；用本機 inbox 排程匯入時，排程會在匯入後呼叫 `POST /api/notify/run`，所以 `backend/.env` 要有 `PUBLIC_URL`（網站網址）和 `INGEST_API_KEY`（同 Vercel）
+
 ## 本機 inbox 匯入排程（不需要開網站）
 
-`scripts\import_inbox.py` 只做一件事：把 `inbox\` 裡的 JSON 匯入 `backend/.env` 的 `DATABASE_URL`（Neon），成功移到 `processed\`、失敗移到 `failed\`。inbox 沒檔案時不會連資料庫。
+`scripts\import_inbox.py` 把 `inbox\` 裡的 JSON 匯入 `backend/.env` 的 `DATABASE_URL`（Neon），成功移到 `processed\`、失敗移到 `failed\`，有匯入成功就呼叫網站寄通知（失敗會在之後的排程重試，最多 6 次）。inbox 沒檔案時不會連資料庫，也不會連網站。
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\install_import_task.ps1            # 安裝：每 5 分鐘執行一次
@@ -71,6 +81,7 @@ backend/app/
   main.py              入口（API + 提供前端）
   config.py            設定
   auth/                Google 登入、session、每個人的追蹤與評分
+  notify/              email 訂閱與通知
   ingest/              匯入：inbox 監看 + POST API + 匯入紀錄
   modules/news|anime|digest/
 frontend/src/

@@ -27,6 +27,16 @@ class Settings(BaseSettings):
     google_client_id: str = ""
     google_client_secret: str = ""
     session_days: int = 90
+    apps_script_url: str = ""
+    apps_script_secret: str = ""
+    public_url: str = (
+        f"https://{os.environ['VERCEL_PROJECT_PRODUCTION_URL']}" if os.environ.get("VERCEL_PROJECT_PRODUCTION_URL") else ""
+    )
+
+    @field_validator("public_url")
+    @classmethod
+    def _strip_slash(cls, v: str) -> str:
+        return v.strip().rstrip("/")
 
     @field_validator("database_url")
     @classmethod

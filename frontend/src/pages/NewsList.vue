@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import { api } from '../api/client'
 import StateMessage from '../components/StateMessage.vue'
+import SubscribeButton from '../components/SubscribeButton.vue'
 import { useFetch } from '../composables/useFetch'
 import { formatLong } from '../utils/date'
 
@@ -18,7 +19,10 @@ const categories = [
 
 <template>
   <div>
-    <h1 class="mb-4 font-serif text-2xl font-semibold md:mb-6 md:text-3xl">新聞</h1>
+    <div class="mb-4 flex items-center justify-between gap-3 md:mb-6">
+      <h1 class="font-serif text-2xl font-semibold md:text-3xl">新聞</h1>
+      <SubscribeButton kind="news" />
+    </div>
     <StateMessage :loading="loading" :error="error" :empty="!data?.days.length" />
 
     <section v-for="day in data?.days" :key="day.date" class="mb-8">

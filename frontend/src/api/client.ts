@@ -1,6 +1,6 @@
 import { forgetUser } from '../composables/useAuth'
 import { router } from '../router'
-import type { AllowedEmail, AnimeDetail, AnimeSearchItem, Article, NewsPage, Schedule, Slide, Tracked } from './types'
+import type { AllowedEmail, AnimeDetail, Subscriptions, SubscriptionKind, AnimeSearchItem, Article, NewsPage, Schedule, Slide, Tracked } from './types'
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(path, {
@@ -35,6 +35,9 @@ export const api = {
       method: 'PATCH',
       body: JSON.stringify({ is_tracked: isTracked }),
     }),
+  subscriptions: () => request<Subscriptions>('/api/subscriptions'),
+  setSubscription: (kind: SubscriptionKind, subscribed: boolean) =>
+    request<Subscriptions>(`/api/subscriptions/${kind}`, { method: 'PUT', body: JSON.stringify({ subscribed }) }),
   allowedEmails: () => request<AllowedEmail[]>('/api/admin/allowed-emails'),
   addAllowedEmail: (email: string) =>
     request<AllowedEmail[]>('/api/admin/allowed-emails', { method: 'POST', body: JSON.stringify({ email }) }),

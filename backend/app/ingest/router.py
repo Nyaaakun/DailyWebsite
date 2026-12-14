@@ -7,6 +7,7 @@ from app.config import settings
 from app.db import get_session
 from app.ingest.models import IngestLog
 from app.ingest.service import IngestError, ingest_payload
+from app.notify.service import safe_run
 
 router = APIRouter(prefix="/api/ingest", tags=["ingest"])
 
@@ -26,7 +27,7 @@ def ingest(data: dict = Body(...)):
         entry = ingest_payload(data, "api")
     except IngestError as e:
         raise HTTPException(422, str(e))
-    return {"status": "ok", "type": entry.type, "count": entry.count}
+    return {"status": "ok", "type": entry.type, "count": entry.count, "notify": safe_run()}
 
 
 @router.get("/logs", response_model=list[IngestLog], dependencies=[Depends(check_key)])

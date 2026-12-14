@@ -111,3 +111,6 @@ export interface AllowedEmail {
   name: string | null
   last_login_at: string | null
 }
+
+export type SubscriptionKind = 'news' | 'anime'
+export type Subscriptions = Record<SubscriptionKind, boolean>

@@ -63,7 +63,8 @@ def _move(path: Path, folder: str) -> None:
     shutil.move(str(path), dest_dir / f"{stamp}_{path.name}")
 
 
-def process_inbox() -> None:
+def process_inbox() -> int:
+    imported = 0
     settings.inbox_dir.mkdir(parents=True, exist_ok=True)
     for path in sorted(settings.inbox_dir.glob("*.json")):
         if time.time() - path.stat().st_mtime < 3:
@@ -82,9 +83,11 @@ def process_inbox() -> None:
             entry = ingest_payload(data, f"inbox:{path.name}")
             log.info("Imported %s (%s, %d items)", path.name, entry.type, entry.count)
             _move(path, "processed")
+            imported += 1
         except IngestError as e:
             log.error("Failed to import %s: %s", path.name, e)
             _move(path, "failed")
+    return imported
 
 
 def start_inbox_watcher(stop: threading.Event) -> threading.Thread:
