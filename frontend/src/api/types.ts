@@ -38,6 +38,7 @@ export interface AnimeCard {
   last_updated_date: string
   is_tracked: boolean
   is_stale: boolean
+  rating?: number | null
 }
 
 export interface AnimeDetail {

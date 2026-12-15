@@ -146,11 +146,13 @@ def season_label(d: Date) -> str:
 
 
 def tracked(session: Session, user_id: int) -> TrackedOut:
-    items = session.exec(
-        select(Anime)
+    rows = session.exec(
+        select(Anime, UserAnime.rating)
         .join(UserAnime, UserAnime.anime_id == Anime.id)
         .where(UserAnime.user_id == user_id, UserAnime.is_tracked == True)  # noqa: E712
     ).all()
+    items = [a for a, _ in rows]
+    ratings = {a.id: r for a, r in rows}
     groups: dict[tuple[int, int], list[Anime]] = {}
     for a in items:
         groups.setdefault(season_of(start_date(a)), []).append(a)
@@ -171,6 +173,7 @@ def tracked(session: Session, user_id: int) -> TrackedOut:
                         last_updated_date=a.last_updated_date,
                         is_tracked=True,
                         is_stale=False,
+                        rating=ratings[a.id],
                     )
                     for a in rows
                 ],

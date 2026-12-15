@@ -19,7 +19,7 @@ defineEmits<{ open: [id: number] }>()
         <div class="h-px flex-1 bg-line" />
       </div>
       <div class="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
-        <AnimeCard v-for="i in s.items" :key="i.id" :item="i" @open="$emit('open', $event)" />
+        <AnimeCard v-for="i in s.items" :key="i.id" :item="i" show-rating @open="$emit('open', $event)" />
       </div>
     </section>
 

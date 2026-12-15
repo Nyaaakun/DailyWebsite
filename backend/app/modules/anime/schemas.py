@@ -38,6 +38,7 @@ class AnimeCardOut(BaseModel):
     last_updated_date: Date
     is_tracked: bool
     is_stale: bool
+    rating: int | None = None
 
 
 class AnimeDetailOut(BaseModel):

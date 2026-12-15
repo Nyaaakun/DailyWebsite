@@ -41,6 +41,7 @@ async function rate(value: number | null) {
   savingRating.value = true
   try {
     anime.value = await api.rate(anime.value.id, value)
+    emit('changed')
   } catch {
     if (anime.value) anime.value.rating = previous
   } finally {
