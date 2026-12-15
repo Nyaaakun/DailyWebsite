@@ -159,7 +159,7 @@ def tracked(session: Session, user_id: int) -> TrackedOut:
 
     seasons = []
     for (year, q) in sorted(groups, reverse=True):
-        rows = sorted(groups[(year, q)], key=lambda a: (start_date(a), a.title))
+        rows = sorted(groups[(year, q)], key=lambda a: (-(ratings[a.id] or 0), start_date(a), a.title))
         seasons.append(
             TrackedSeasonOut(
                 key=f"{year}-{q + 1}",

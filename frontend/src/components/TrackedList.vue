@@ -24,7 +24,7 @@ defineEmits<{ open: [id: number] }>()
     </section>
 
     <p v-if="data.total" class="mt-2 text-xs text-muted">
-      依開始播放季度排列（最新在上）。季度以首播日判斷；沒有首播日的作品，以第一次匯入的日期推算。
+      依開始播放季度排列（最新在上），同一季依評價高低排序，未評價的排在最後。季度以首播日判斷；沒有首播日的作品，以第一次匯入的日期推算。
     </p>
   </div>
 </template>
