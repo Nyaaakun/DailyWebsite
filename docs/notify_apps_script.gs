@@ -11,7 +11,7 @@ function doPost(e) {
     const results = (req.messages || []).map(function (m) {
       try {
         if (!m.to || !m.subject) throw new Error('missing to or subject');
-        createDraft(m.to, m.subject, m.text || '', from);
+        createDraft(m.to, m.subject, m.text || '', from, m.html);
         return { ok: true };
       } catch (err) {
         return { ok: false, error: String(err) };
@@ -23,19 +23,27 @@ function doPost(e) {
   }
 }
 
-function createDraft(to, subject, text, from) {
+function createDraft(to, subject, text, from, html) {
   const headers = [];
   if (from) headers.push('From: ' + from);
-  headers.push(
-    'To: ' + to,
-    'Subject: ' + encodeWord(subject),
-    'MIME-Version: 1.0',
-    'Content-Type: text/plain; charset=UTF-8',
-    'Content-Transfer-Encoding: base64'
-  );
-  const body = Utilities.base64Encode(text, Utilities.Charset.UTF_8).replace(/.{76}/g, '$&\r\n');
-  const mime = headers.join('\r\n') + '\r\n\r\n' + body;
+  headers.push('To: ' + to, 'Subject: ' + encodeWord(subject), 'MIME-Version: 1.0');
+  let mime;
+  if (html) {
+    const boundary = 'daily-' + Utilities.getUuid();
+    headers.push('Content-Type: multipart/alternative; boundary="' + boundary + '"');
+    mime = headers.join('\r\n') + '\r\n\r\n' +
+      '--' + boundary + '\r\n' + part('text/plain', text) + '\r\n' +
+      '--' + boundary + '\r\n' + part('text/html', html) + '\r\n' +
+      '--' + boundary + '--';
+  } else {
+    mime = headers.join('\r\n') + '\r\n' + part('text/plain', text);
+  }
   return Gmail.Users.Drafts.create({ message: { raw: Utilities.base64EncodeWebSafe(mime) } }, 'me');
+}
+
+function part(type, content) {
+  const body = Utilities.base64Encode(content, Utilities.Charset.UTF_8).replace(/.{76}/g, '$&\r\n');
+  return 'Content-Type: ' + type + '; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n' + body;
 }
 
 function encodeWord(s) {
@@ -54,6 +62,7 @@ function reply(obj) {
 
 function testCreateDraft() {
   const me = Gmail.Users.getProfile('me').emailAddress;
-  const draft = createDraft(me, '[Daily] 測試草稿', '這是 Apps Script 建立的測試草稿。\n中文和換行都應該正常顯示。', null);
+  const draft = createDraft(me, '[Daily] 測試草稿', '這是 Apps Script 建立的測試草稿。\n中文和換行都應該正常顯示。', null,
+    '<p>這是 Apps Script 建立的<b>測試草稿</b>。</p><p>看得到粗體代表 HTML 格式正常。</p>');
   Logger.log('建立成功：' + draft.id);
 }

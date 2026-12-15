@@ -10,7 +10,7 @@ from app.config import settings
 from app.modules.anime.models import Anime
 from app.modules.anime.service import tracked_ids
 from app.modules.news.models import NewsArticle
-from app.notify import mailer
+from app.notify import mailer, render
 from app.notify.models import NotificationLog, Subscription
 
 log = logging.getLogger("notify")
@@ -26,11 +26,15 @@ def today_tw() -> Date:
 
 
 def _footer(path: str, page: str) -> list[str]:
-    lines = ["", "—"]
+    lines = ["", "────────"]
     if settings.public_url:
         lines.append(f"打開網站：{settings.public_url}{path}")
     lines.append(f"不想再收到這封信：到網站的{page}頁按「已訂閱」取消訂閱。")
     return lines
+
+
+def _site(path: str) -> str | None:
+    return f"{settings.public_url}{path}" if settings.public_url else None
 
 
 def format_episode(ep: str) -> str:
@@ -46,19 +50,28 @@ def compose_anime(session: Session, user: User, day: Date) -> dict:
     items = [a for a in session.exec(select(Anime).where(Anime.last_updated_date == day)).all() if a.id in mine]
     items.sort(key=lambda a: a.title)
     yesterday = day == today_tw() - timedelta(days=1)
-    when = f"昨天（{day.isoformat()} {WEEKDAYS[day.weekday()]}）" if yesterday else f"{day.isoformat()}（{WEEKDAYS[day.weekday()]}）"
+    weekday = WEEKDAYS[day.weekday()]
+    when = f"昨天（{day.isoformat()} {weekday}）" if yesterday else f"{day.isoformat()}（{weekday}）"
 
     if not items:
         subject = f"追番提醒 {day.isoformat()}（無更新）"
         lines = ["今日無更新", "", f"{when}你追蹤的作品沒有新的集數。"]
+        body = f'<p style="margin:20px 0 0">{when}你追蹤的作品沒有新的集數。</p>'
+        heading = "今日無更新"
     else:
         subject = f"追番提醒 {day.isoformat()}" + ("（昨天更新）" if yesterday else "")
-        lines = [f"{when}更新：", ""]
+        heading = f"{len(items)} 部作品更新"
+        lines = [f"{when}，{heading}", ""]
+        blocks = []
         for a in items:
-            platforms = " / ".join(p.name for p in a.platforms) or "台灣平台未確認"
-            lines.append(f"{a.title} {format_episode(a.latest_episode)} — {platforms}")
+            ep = format_episode(a.latest_episode)
+            plats = [(p.name, p.url) for p in a.platforms]
+            lines += [f"■ {a.title}", f"  {ep}｜{' / '.join(n for n, _ in plats) or '台灣平台未確認'}", ""]
+            blocks.append(render.anime_item(a.title, ep, plats))
+        body = '<div style="margin-top:16px">' + "".join(blocks) + "</div>"
     lines += _footer("/anime", "動畫")
-    return {"to": user.email, "subject": subject, "text": "\n".join(lines)}
+    html = render.page(f"追番提醒：{heading}", when, body, _site("/anime"), "動畫")
+    return {"to": user.email, "subject": subject, "text": "\n".join(lines), "html": html}
 
 
 NEWS_LABELS = {"international": "國際新聞摘要", "tech": "科技新聞摘要"}
@@ -70,14 +83,24 @@ def compose_news(session: Session, user: User, day: Date, category: str) -> dict
     ).all()
     if not articles:
         return None
-    lines: list[str] = []
+    label = NEWS_LABELS[category]
+    when = f"{day.isoformat()}（{WEEKDAYS[day.weekday()]}）"
+    lines = [f"{label}｜{when}", ""]
+    lines += [f"{a.order}. {a.title}" for a in articles]
+    blocks = []
     for a in articles:
-        lines += [f"{a.order}. {a.title}", "", a.content.strip(), "", f"觀點：{a.analysis.strip()}", ""]
-    lines.append("Sources")
-    for a in articles:
-        lines += [f"[{a.order}] {src.name}" for src in a.sources]
+        sources = [(src.name, src.url) for src in a.sources]
+        lines += ["", "━━━━━━━━━━━━━━━━", f"{a.order}. {a.title}", ""]
+        lines += [a.content.strip(), "", "【觀點】", a.analysis.strip(), "", "來源："]
+        lines += [f"・{name} {url}" for name, url in sources]
+        blocks.append(render.news_article(a.order, a.title, a.content, a.analysis, sources))
+    toc = "".join(
+        f'<li style="margin:2px 0">{render.e(a.title)}</li>' for a in articles
+    )
+    body = f'<ol style="margin:12px 0 0;padding-left:22px;font-size:15px">{toc}</ol>' + "".join(blocks)
     lines += _footer("/news", "新聞")
-    return {"to": user.email, "subject": f"{NEWS_LABELS[category]} {day.isoformat()}", "text": "\n".join(lines)}
+    html = render.page(label, when, body, _site("/news"), "新聞")
+    return {"to": user.email, "subject": f"{label} {day.isoformat()}", "text": "\n".join(lines), "html": html}
 
 
 MESSAGES = {

@@ -78,6 +78,26 @@ const speakerIcon = 'M4 9v6h4l5 4V5L8 9H4Zm12.5-.5a5 5 0 0 1 0 7m2.5-10a9 9 0 0 
           </li>
         </ul>
       </section>
+
+      <nav aria-label="上一篇與下一篇" class="mt-8 grid grid-cols-2 gap-3 border-t border-line pt-5">
+        <RouterLink
+          v-if="a.prev_id"
+          :to="`/news/${a.prev_id}`"
+          class="group rounded-lg border border-line p-3 hover:border-accent"
+        >
+          <div class="mb-1 text-xs text-muted">← 上一篇</div>
+          <div class="line-clamp-2 text-sm leading-snug group-hover:text-accent">{{ a.prev_title }}</div>
+        </RouterLink>
+        <div v-else />
+        <RouterLink
+          v-if="a.next_id"
+          :to="`/news/${a.next_id}`"
+          class="group rounded-lg border border-line p-3 text-right hover:border-accent"
+        >
+          <div class="mb-1 text-xs text-muted">下一篇 →</div>
+          <div class="line-clamp-2 text-sm leading-snug group-hover:text-accent">{{ a.next_title }}</div>
+        </RouterLink>
+      </nav>
     </template>
   </article>
 </template>

@@ -82,16 +82,20 @@ def get_article(session: Session, article_id: int) -> ArticleOut | None:
     if not a:
         return None
     same_day = session.exec(
-        select(NewsArticle.id)
+        select(NewsArticle.id, NewsArticle.title)
         .where(NewsArticle.date == a.date)
         .order_by(NewsArticle.category, NewsArticle.order)
     ).all()
-    pos = same_day.index(a.id)
+    pos = [row[0] for row in same_day].index(a.id)
+    prev = same_day[pos - 1] if pos > 0 else None
+    nxt = same_day[pos + 1] if pos + 1 < len(same_day) else None
     return ArticleOut(
         **_summary(a).model_dump(),
         content=a.content,
         analysis=a.analysis,
         sources=[SourceOut(name=s.name, url=s.url) for s in a.sources],
-        prev_id=same_day[pos - 1] if pos > 0 else None,
-        next_id=same_day[pos + 1] if pos + 1 < len(same_day) else None,
+        prev_id=prev[0] if prev else None,
+        next_id=nxt[0] if nxt else None,
+        prev_title=prev[1] if prev else None,
+        next_title=nxt[1] if nxt else None,
     )

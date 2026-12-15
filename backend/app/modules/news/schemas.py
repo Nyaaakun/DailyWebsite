@@ -48,6 +48,8 @@ class ArticleOut(ArticleSummaryOut):
     sources: list[SourceOut]
     prev_id: int | None = None
     next_id: int | None = None
+    prev_title: str | None = None
+    next_title: str | None = None
 
 
 class NewsDayOut(BaseModel):

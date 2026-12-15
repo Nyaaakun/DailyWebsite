@@ -15,6 +15,8 @@ export interface Article extends ArticleSummary {
   sources: { name: string; url: string }[]
   prev_id: number | null
   next_id: number | null
+  prev_title: string | null
+  next_title: string | null
 }
 
 export interface NewsDay {
