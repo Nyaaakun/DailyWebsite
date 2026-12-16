@@ -49,6 +49,9 @@ def lock(
     if not key:
         raise HTTPException(503, "MAINTENANCE_KEY is not configured on the server")
     if not x_maintenance_key or not secrets.compare_digest(x_maintenance_key.encode(), key.encode()):
+        from app.monitor import bad_key
+
+        bad_key(request, "維護金鑰")
         raise HTTPException(401, "Invalid maintenance key")
     state = service.read(session)
     if state.on:

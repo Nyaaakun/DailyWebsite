@@ -219,7 +219,7 @@ function formatTime(iso: string | null) {
     <section class="mt-6 rounded-lg bg-surface p-5 md:p-6">
       <h2 class="font-serif text-lg font-semibold">問題警報</h2>
       <p class="mt-1 text-sm leading-relaxed text-muted">
-        網站出問題時，會在 Gmail 建立主旨為「DailyWebsiteAlert: [等級] 內容」的草稿，由寄信程式寄給你。同一個問題在冷卻時間內只寄一封：critical 15 分鐘、error 1 小時、warning 24 小時。
+        網站出問題時，會在 Gmail 建立主旨為「DailyWebsiteAlert: [等級] 內容」的草稿，由寄信程式寄給你。同一個問題在冷卻時間內只寄一封：critical 15 分鐘、error 1 小時、warning 24 小時。發生 critical 時網站會自動進入維護模式；測試警報不會。
       </p>
       <div class="mt-4 flex flex-wrap items-center gap-2">
         <span class="text-sm text-muted">寄測試警報：</span>

@@ -39,7 +39,21 @@ def _safe_next(path: str | None) -> str:
     return path
 
 
-def _to_login(error: str) -> RedirectResponse:
+LOGIN_ALERTS = {
+    "config": "Google 登入沒有設定（缺少 GOOGLE_CLIENT_ID 或 GOOGLE_CLIENT_SECRET）",
+    "state": "登入驗證失敗（state 不符或已過期）",
+    "google": "Google 登入驗證失敗",
+    "forbidden": "未授權的帳號嘗試登入",
+}
+
+
+def _to_login(error: str, request: Request | None = None, detail: str = "") -> RedirectResponse:
+    if error in LOGIN_ALERTS:
+        from app.alerts import service as alerts
+        from app.monitor import client_ip
+
+        where = f"來源 IP：{client_ip(request)}\n" if request else ""
+        alerts.warning(LOGIN_ALERTS[error], where + detail)
     res = RedirectResponse(f"/login?error={error}", status_code=303)
     res.delete_cookie(STATE_COOKIE, path="/api/auth")
     return res
@@ -48,7 +62,7 @@ def _to_login(error: str) -> RedirectResponse:
 @router.get("/login")
 def login(request: Request, next: str | None = Query(None)):
     if not settings.google_client_id or not settings.google_client_secret:
-        return _to_login("config")
+        return _to_login("config", request)
     state = secrets.token_urlsafe(24)
     res = RedirectResponse(service.auth_url(_redirect_uri(request), state), status_code=303)
     res.set_cookie(
@@ -75,13 +89,13 @@ def callback(
     if error:
         return _to_login("cancelled")
     if not code or not state or not saved_state or not secrets.compare_digest(state, saved_state):
-        return _to_login("state")
+        return _to_login("state", request, "通常是登入頁開太久或按了兩次登入；短時間大量出現才需要注意。")
     try:
         claims = service.exchange_code(code, _redirect_uri(request))
     except service.AuthError as e:
-        return _to_login(e.code)
+        return _to_login(e.code, request, f"錯誤代碼：{e.code}")
     if not service.is_allowed(session, claims["email"]):
-        return _to_login("forbidden")
+        return _to_login("forbidden", request, f"帳號：{claims['email']}\n要讓這個帳號使用，請到管理頁加入允許名單。")
 
     user = service.upsert_user(session, claims)
     token = service.create_session(session, user)

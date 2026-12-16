@@ -22,12 +22,14 @@ from app.modules.anime.schemas import (
 
 def ingest_anime(session: Session, payload: AnimeIngest) -> int:
     count = 0
+    skipped: list[str] = []
     for item in payload.items:
         title = item.title.strip()
         anime = session.exec(select(Anime).where(Anime.title == title)).first()
         if anime and (anime.first_seen_date is None or payload.date < anime.first_seen_date):
             anime.first_seen_date = payload.date
         if anime and anime.last_updated_date > payload.date:
+            skipped.append(f"{title}（已有 {anime.last_updated_date.isoformat()} 的資料）")
             continue
         if not anime:
             anime = Anime(title=title, last_updated_date=payload.date, weekday=0, first_seen_date=payload.date)
@@ -49,6 +51,13 @@ def ingest_anime(session: Session, payload: AnimeIngest) -> int:
         anime.updated_at = now()
         count += 1
     session.commit()
+    if skipped:
+        from app.alerts import service as alerts
+
+        alerts.warning(
+            "匯入時有動畫因日期較舊被略過",
+            f"匯入檔日期：{payload.date.isoformat()}\n被略過的作品：\n" + "\n".join(f"  {s}" for s in skipped),
+        )
     return count
 
 

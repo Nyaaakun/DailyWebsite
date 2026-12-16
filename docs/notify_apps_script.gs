@@ -13,8 +13,8 @@ function doPost(e) {
     const results = (req.messages || []).map(function (m) {
       try {
         if (!m.subject) throw new Error('missing subject');
-        // No "to" = alert for the site owner: address it to this Gmail account itself.
-        createDraft(m.to || me(), m.subject, m.text || '', from, m.html);
+        // No "to" = alert for the site owner: ALERT_TO property, or this Gmail account itself.
+        createDraft(m.to || props.getProperty('ALERT_TO') || me(), m.subject, m.text || '', from, m.html);
         return { ok: true };
       } catch (err) {
         return { ok: false, error: String(err) };

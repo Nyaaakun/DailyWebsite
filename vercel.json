@@ -13,6 +13,12 @@
       "excludeFiles": "{frontend/**,docs/**,scripts/**,inbox/**,backend/data/**,backend/.venv/**}"
     }
   },
+  "crons": [
+    {
+      "path": "/api/monitor/daily-check",
+      "schedule": "0 2 * * *"
+    }
+  ],
   "rewrites": [
     {
       "source": "/api/(.*)",

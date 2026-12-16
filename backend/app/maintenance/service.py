@@ -66,7 +66,7 @@ def current() -> State:
     return state
 
 
-def set_state(session: Session, on: bool, reason: str = "", by: str = "") -> State:
+def set_state(session: Session, on: bool, reason: str = "", by: str = "", notify: bool = True) -> State:
     global _cache
     row = session.get(SiteSetting, KEY) or SiteSetting(key=KEY)
     row.value = json.dumps({"on": on, "reason": reason.strip()[:200] if on else ""}, ensure_ascii=False)
@@ -77,11 +77,17 @@ def set_state(session: Session, on: bool, reason: str = "", by: str = "") -> Sta
     with _lock:
         _cache = None
     state = read(session)
+    if not notify:
+        return state
 
     from app.alerts import service as alerts
 
     if on:
-        alerts.report("critical", "網站已切換到維護模式", detail=f"操作者：{by or '未知'}\n原因：{state.reason or '（未填）'}", throttle=False)
+        alerts.report(
+            "critical", "網站已切換到維護模式",
+            detail=f"操作者：{by or '未知'}\n原因：{state.reason or '（未填）'}",
+            throttle=False, auto_maintenance=False,
+        )
     else:
         alerts.report("warning", "網站已解除維護模式", detail=f"操作者：{by or '未知'}", throttle=False)
     return state

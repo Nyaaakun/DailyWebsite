@@ -54,6 +54,17 @@ def post(path: str, body: bytes | None = None, source: str = "") -> tuple[int, d
         raise Stop(f"cannot reach {settings.public_url}: {e}") from e
 
 
+def report(level: str, content: str, detail: str = "") -> None:
+    """Send an alert through the website (best effort; the log file is the fallback)."""
+    try:
+        body = json.dumps({"level": level, "content": content, "detail": detail}).encode()
+        status, res = post("/api/alerts/report", body)
+        if status != 200:
+            log.warning("Alert not accepted (HTTP %s): %s", status, res)
+    except Stop as e:
+        log.warning("Alert not sent: %s", e)
+
+
 def move(path: Path, folder: str) -> None:
     dest = settings.inbox_dir / folder
     dest.mkdir(parents=True, exist_ok=True)
@@ -75,12 +86,14 @@ def upload(path: Path) -> bool:
     if len(raw) > MAX_BYTES:
         log.error("%s is too large (%d bytes)", path.name, len(raw))
         move(path, "failed")
+        report("error", "匯入檔案太大", f"{path.name}：{len(raw)} bytes，上限 {MAX_BYTES} bytes。檔案已移到 inbox/failed。")
         return False
     try:
         json.loads(raw.decode("utf-8-sig"))
     except (UnicodeDecodeError, ValueError) as e:
         log.error("Invalid JSON in %s: %s", path.name, e)
         move(path, "failed")
+        report("error", "匯入檔案不是正確的 JSON", f"{path.name}：{e}\n檔案已移到 inbox/failed。")
         return False
 
     status, body = post("/api/ingest", raw.decode("utf-8-sig").encode("utf-8"), f"inbox:{path.name}")
@@ -108,6 +121,7 @@ def retry_notify(pending: Path) -> None:
     if body.get("status") == "error" or body.get("failed"):
         if attempts >= MAX_NOTIFY_ATTEMPTS:
             log.error("Giving up on notifications after %d attempts", attempts)
+            report("error", "通知信重試多次仍失敗，已放棄", f"重試 {attempts} 次。最後一次結果：{body}")
             pending.unlink(missing_ok=True)
         else:
             pending.write_text(str(attempts))

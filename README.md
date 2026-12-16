@@ -57,14 +57,14 @@ cd frontend; npm run dev
 新聞頁和動畫頁有「訂閱 email」按鈕。資料匯入後，Vercel 會替訂閱者準備最新一天的新聞信（國際、科技各一封）；動畫只列訂閱者自己追蹤、而且當天有更新的作品，都沒有更新就寄一封「今日無更新」。每人每天每種最多一封，不會重複。信件由 Google Apps Script 在你的 Gmail 建立成草稿，再由你自己的寄信程式寄出。信件同時有 HTML 排版版本和純文字版本，收件端會自動選擇。
 
 1. 在 Gmail 帳號建立 Apps Script，貼上 `docs/notify_apps_script.gs`；在「專案設定」勾選顯示 `appsscript.json`，內容換成 `docs/notify_appsscript.json`（只要求 `gmail.compose` 權限：能建立草稿，不能讀取或刪除信件）
-2. 指令碼屬性：`NOTIFY_SECRET`（必填，一串亂碼）、`SENDER_NAME`（選填，寄件人顯示名稱；不設就用 Gmail 帳號本身的名稱）
+2. 指令碼屬性：`NOTIFY_SECRET`（必填，一串亂碼）、`SENDER_NAME`（選填，寄件人顯示名稱；不設就用 Gmail 帳號本身的名稱）、`ALERT_TO`（選填，問題警報的收件人；不設就寄給 Apps Script 所屬的 Gmail 帳號）
 3. 部署成網頁應用程式（執行身分：我；存取權：所有人）
 4. Vercel 環境變數：`APPS_SCRIPT_URL`（部署網址）、`APPS_SCRIPT_SECRET`（同 `NOTIFY_SECRET`）。信裡的網站連結預設用 Vercel 的正式網址，有自訂網域時另設 `PUBLIC_URL`
 5. 觸發方式：每次 `POST /api/ingest` 匯入成功後自動準備信件（本機 inbox 排程也是走這個 API）
 
 ## 問題警報
 
-程式出問題時呼叫 `app.alerts.service`，會透過同一個 Apps Script 在 Gmail 建立主旨為 `DailyWebsiteAlert: [等級] 內容` 的草稿，收件人是 Apps Script 所屬的 Gmail 帳號本身（不需要設定 email）。
+程式出問題時呼叫 `app.alerts.service`，會透過同一個 Apps Script 在 Gmail 建立主旨為 `DailyWebsiteAlert: [等級] 內容` 的草稿。收件人是 Apps Script 指令碼屬性 `ALERT_TO`，沒設就是 Apps Script 所屬的 Gmail 帳號本身（email 不存在網站或 repo 裡）。
 
 ```python
 from app.alerts import service as alerts
@@ -75,8 +75,26 @@ alerts.warning("Apps Script 回應變慢")  # 不影響運作的例外
 
 - 在 `except` 區塊裡呼叫會自動附上 traceback；`report()` 本身不會丟出例外
 - 同一個問題（等級 + 內容相同）在冷卻時間內只寄一封：critical 15 分鐘、error 1 小時、warning 24 小時，期間的次數會寫在下一封信裡。紀錄存在 `alert_log` 表，資料庫連不上時改用記憶體判斷
-- 管理頁可以寄測試警報（不受冷卻限制）
-- 本機程式要寄警報的話，`backend/.env` 也要有 `APPS_SCRIPT_URL` 和 `APPS_SCRIPT_SECRET`
+- **critical 會自動進入維護模式**（使用者看到「系統偵測到異常，暫停服務中」），信裡會註明；確認沒問題後到管理頁解除
+- 管理頁可以寄測試警報（不受冷卻限制，也不會觸發維護模式）
+
+目前會發出的警報（偵測程式在 `backend/app/monitor.py`）：
+
+| 等級 | 情況 |
+|---|---|
+| critical（自動維護） | 單一伺服器 1 分鐘內超過 `FLOOD_REQUESTS_PER_MINUTE`（預設 300）個 API 請求 |
+| critical | 5 分鐘內 3 次以上資料庫連線錯誤（資料庫掛了，無法寫入維護模式，所以只寄信） |
+| critical | 開啟維護模式（手動或金鑰） |
+| error | API 發生未處理的錯誤（500），附 traceback |
+| error | 匯入、寄信、維護 API 收到錯誤的金鑰（附來源 IP） |
+| error | 匯入資料格式錯誤；本機匯入檔不是 JSON 或太大 |
+| error | 建立通知信草稿失敗；本機重試 6 次仍失敗 |
+| error | 每天 10:00（台灣）還沒有當天的新聞或動畫匯入（Vercel Cron 呼叫 `/api/monitor/daily-check`，需設定 `CRON_SECRET`） |
+| warning | Google 登入設定缺漏或驗證失敗、未授權帳號嘗試登入 |
+| warning | 匯入時有動畫因日期較舊被略過 |
+| warning | 解除維護模式 |
+
+本機排程的問題透過網站的 `POST /api/alerts/report`（`X-API-Key`，只能送 error / warning）回報；本機連不上網站時改由每天的 daily-check 發現。
 
 ## 維護模式（緊急停止）
 

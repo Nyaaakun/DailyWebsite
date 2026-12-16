@@ -10,6 +10,7 @@ from app.config import settings
 from app.modules.anime.models import Anime
 from app.modules.anime.service import tracked_ids
 from app.modules.news.models import NewsArticle
+from app.alerts import service as alerts
 from app.notify import mailer, render
 from app.notify.models import NotificationLog, Subscription
 from app.tz import today_tw
@@ -136,7 +137,7 @@ def run(session: Session) -> dict:
                 if msg:
                     pending.append((user, log_kind, day, msg))
 
-    sent = failed = 0
+    sent = failed = rejected = 0
     for i in range(0, len(pending), BATCH):
         chunk = pending[i:i + BATCH]
         try:
@@ -144,6 +145,7 @@ def run(session: Session) -> dict:
         except mailer.MailerError as e:
             log.error("%s", e)
             failed += len(chunk)
+            alerts.error("建立通知信草稿失敗", f"{len(chunk)} 封信沒有建立。\n\n{e}")
             continue
         for (user, kind, day, _), ok in zip(chunk, results):
             if ok:
@@ -151,8 +153,14 @@ def run(session: Session) -> dict:
                 sent += 1
             else:
                 failed += 1
+                rejected += 1
         session.commit()
     log.info("Notifications sent=%d failed=%d", sent, failed)
+    if rejected:
+        alerts.error(
+            "部分通知信草稿建立失敗",
+            f"Apps Script 拒絕了 {rejected} 封（成功 {sent} 封）。可到 Apps Script 的「執行項目」查看原因；之後重試時會再補建。",
+        )
     return {"status": "ok", "sent": sent, "failed": failed}
 
 
@@ -164,4 +172,5 @@ def safe_run() -> dict:
             return run(session)
     except Exception:
         log.exception("Notification run failed")
+        alerts.error("通知流程發生錯誤")
         return {"status": "error", "sent": 0, "failed": 0}

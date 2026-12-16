@@ -19,6 +19,10 @@ class Settings(BaseSettings):
     ingest_api_key: str = ""
     # Can only switch maintenance mode ON (an emergency stop); turning it off needs an admin.
     maintenance_key: str = ""
+    # Vercel Cron sends "Authorization: Bearer <CRON_SECRET>" to /api/monitor/daily-check.
+    cron_secret: str = ""
+    # More /api requests than this in one minute on one server instance = critical alert.
+    flood_requests_per_minute: int = 300
     require_ingest_key: bool = ON_VERCEL
 
     anime_hide_after_days: int = 30
