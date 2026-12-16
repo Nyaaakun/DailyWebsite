@@ -14,11 +14,11 @@ class Settings(BaseSettings):
 
     database_url: str = f"sqlite:///{(BACKEND_DIR / 'data' / 'app.db').as_posix()}"
 
-    inbox_enabled: bool = not ON_VERCEL
     inbox_dir: Path = ROOT_DIR / "inbox"
-    inbox_poll_seconds: int = 10
 
     ingest_api_key: str = ""
+    # Can only switch maintenance mode ON (an emergency stop); turning it off needs an admin.
+    maintenance_key: str = ""
     require_ingest_key: bool = ON_VERCEL
 
     anime_hide_after_days: int = 30

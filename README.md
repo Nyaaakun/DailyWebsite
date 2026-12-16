@@ -2,7 +2,7 @@
 
 每日新聞與動畫更新網站。資料由 Claude Schedule 產生，網站只負責接收、儲存、呈現。
 
-- 後端：Python / FastAPI / SQLModel / SQLite
+- 後端：Python / FastAPI / SQLModel / Postgres（Neon；本機開發預設 SQLite）
 - 前端：Vue 3 / Vite / TypeScript / Tailwind CSS（RWD、手機底部導覽、亮暗色切換）
 - 資料匯入格式：[docs/INGEST_SPEC.md](docs/INGEST_SPEC.md)
 
@@ -33,7 +33,6 @@ cd frontend; npm run dev
 | 變數 | 預設 | 說明 |
 |---|---|---|
 | `ANIME_HIDE_AFTER_DAYS` | 30 | 動畫超過幾天未更新就隱藏 |
-| `INBOX_POLL_SECONDS` | 10 | inbox 檢查間隔 |
 | `INGEST_API_KEY` | （空） | 設定後 POST /api/ingest 需帶 `X-API-Key` |
 
 ## 部署到 Vercel
@@ -42,8 +41,8 @@ cd frontend; npm run dev
 - 前端打包到 `frontend/dist`，`/api/*` 由 `api/index.py`（FastAPI）處理
 - Vercel 環境變數：`DATABASE_URL`（Postgres，建議用 pooled 連線字串）、`INGEST_API_KEY`（必填，否則匯入 API 一律拒絕）
 - Google 登入用的環境變數：`GOOGLE_CLIENT_ID`、`GOOGLE_CLIENT_SECRET`。允許登入的名單存在資料庫（`allowed_email` 表），由管理者在網站的管理頁維護
-- Vercel 上沒有 inbox：資料用 `POST https://<網站>/api/ingest` 加 `X-API-Key` 匯入，或用下方的本機 inbox 匯入排程
-- 把本機 SQLite 資料搬到 Postgres：在 `backend/.env` 設好 `DATABASE_URL` 後執行 `backend\.venv\Scripts\python.exe scripts\migrate_to_postgres.py`
+- 資料用 `POST https://<網站>/api/ingest` 加 `X-API-Key` 匯入，本機 inbox 排程也是走這個 API
+- 資料庫只有 Vercel 會連：本機的 `backend/.env` 不放 `DATABASE_URL`（沒設時本機開發用 `backend/data/app.db` 的 SQLite）
 
 ## Google 登入
 
@@ -61,18 +60,50 @@ cd frontend; npm run dev
 2. 指令碼屬性：`NOTIFY_SECRET`（必填，一串亂碼）、`SENDER_NAME`（選填，寄件人顯示名稱；不設就用 Gmail 帳號本身的名稱）
 3. 部署成網頁應用程式（執行身分：我；存取權：所有人）
 4. Vercel 環境變數：`APPS_SCRIPT_URL`（部署網址）、`APPS_SCRIPT_SECRET`（同 `NOTIFY_SECRET`）。信裡的網站連結預設用 Vercel 的正式網址，有自訂網域時另設 `PUBLIC_URL`
-5. 觸發方式：用 `POST /api/ingest` 匯入時會自動寄；用本機 inbox 排程匯入時，排程會在匯入後呼叫 `POST /api/notify/run`，所以 `backend/.env` 要有 `PUBLIC_URL`（網站網址）和 `INGEST_API_KEY`（同 Vercel）
+5. 觸發方式：每次 `POST /api/ingest` 匯入成功後自動準備信件（本機 inbox 排程也是走這個 API）
 
-## 本機 inbox 匯入排程（不需要開網站）
+## 問題警報
 
-`scripts\import_inbox.py` 把 `inbox\` 裡的 JSON 匯入 `backend/.env` 的 `DATABASE_URL`（Neon），成功移到 `processed\`、失敗移到 `failed\`，有匯入成功就呼叫網站寄通知（失敗會在之後的排程重試，最多 6 次）。inbox 沒檔案時不會連資料庫，也不會連網站。
+程式出問題時呼叫 `app.alerts.service`，會透過同一個 Apps Script 在 Gmail 建立主旨為 `DailyWebsiteAlert: [等級] 內容` 的草稿，收件人是 Apps Script 所屬的 Gmail 帳號本身（不需要設定 email）。
+
+```python
+from app.alerts import service as alerts
+alerts.critical("資料庫連線失敗")      # 網站崩潰、產生大量費用、用戶資料安全
+alerts.error("新聞匯入失敗", detail="...")  # 部分功能失敗
+alerts.warning("Apps Script 回應變慢")  # 不影響運作的例外
+```
+
+- 在 `except` 區塊裡呼叫會自動附上 traceback；`report()` 本身不會丟出例外
+- 同一個問題（等級 + 內容相同）在冷卻時間內只寄一封：critical 15 分鐘、error 1 小時、warning 24 小時，期間的次數會寫在下一封信裡。紀錄存在 `alert_log` 表，資料庫連不上時改用記憶體判斷
+- 管理頁可以寄測試警報（不受冷卻限制）
+- 本機程式要寄警報的話，`backend/.env` 也要有 `APPS_SCRIPT_URL` 和 `APPS_SCRIPT_SECRET`
+
+## 維護模式（緊急停止）
+
+開啟後幾秒內生效（每台伺服器快取 5 秒）：除了管理者，所有 `/api` 請求都回 503，使用者會看到「網站暫停服務中」頁面，恢復後自動跳回；`/api/ingest`、`/api/notify/run` 也會停止，所以本機 inbox 排程的檔案會留在 inbox，解除後下一次排程再上傳。登入（`/api/auth/*`）和開關本身不受影響，管理者可以照常使用網站。開關時會寄一封警報。
+
+- 開關在網站管理頁的「維護模式」
+- 緊急停止金鑰 `MAINTENANCE_KEY`（Vercel 與本機 `backend/.env` 設同一個值）：**只能開啟、不能解除**，解除一定要管理者到管理頁操作。外洩的話最多只能讓網站暫停，而且每次開啟都會寄 critical 警報（附來源 IP）
+  - 本機：`backend\.venv\Scripts\python.exe scripts\lock_site.py "原因"`，查狀態加 `--status`
+  - API：`POST /api/maintenance/lock`，header `X-Maintenance-Key`，body `{"reason": "..."}`
+
+狀態存在資料庫 `site_setting` 表。資料庫讀不到時視為關閉，不會擋住網站。
+
+## 本機 inbox 匯入排程
+
+`scripts\import_inbox.py` 把 `inbox\` 裡的 JSON 逐一上傳到網站的 `POST /api/ingest`，不會直接連資料庫。`backend/.env` 只需要 `PUBLIC_URL`（網站網址）和 `INGEST_API_KEY`（同 Vercel）。
+
+- 匯入成功 → 移到 `processed\`；格式錯誤（422）→ 移到 `failed\`
+- 網路不通、伺服器錯誤、維護模式、金鑰錯誤 → 檔案留在 `inbox\`，下一次排程再試
+- 寄信失敗時，之後的排程會呼叫 `POST /api/notify/run` 重試，最多 6 次
+- inbox 沒檔案時不會連網站
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\install_import_task.ps1            # 安裝：每 5 分鐘執行一次
 powershell -ExecutionPolicy Bypass -File scripts\install_import_task.ps1 -Remove    # 移除
 ```
 
-紀錄寫在 `inbox\import.log`。不要同時開著本機網站（`start.ps1`），兩者都會讀 inbox。
+紀錄寫在 `inbox\import.log`；伺服器端的匯入紀錄在 `GET /api/ingest/logs`（要帶 `X-API-Key`）。
 
 ## 結構
 
@@ -82,7 +113,7 @@ backend/app/
   config.py            設定
   auth/                Google 登入、session、每個人的追蹤與評分
   notify/              email 訂閱與通知
-  ingest/              匯入：inbox 監看 + POST API + 匯入紀錄
+  ingest/              匯入：POST API + 匯入紀錄
   modules/news|anime|digest/
 frontend/src/
   features.ts          功能註冊表（header / 手機導覽 / 跑馬燈標籤）

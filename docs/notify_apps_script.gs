@@ -5,13 +5,16 @@ function doPost(e) {
     const secret = props.getProperty('NOTIFY_SECRET');
     if (!secret || req.secret !== secret) return reply({ ok: false, error: 'unauthorized' });
 
+    let myEmail = null;
+    const me = function () { return myEmail || (myEmail = Gmail.Users.getProfile('me').emailAddress); };
     const senderName = props.getProperty('SENDER_NAME');
-    const from = senderName ? encodeWord(senderName) + ' <' + Gmail.Users.getProfile('me').emailAddress + '>' : null;
+    const from = senderName ? encodeWord(senderName) + ' <' + me() + '>' : null;
 
     const results = (req.messages || []).map(function (m) {
       try {
-        if (!m.to || !m.subject) throw new Error('missing to or subject');
-        createDraft(m.to, m.subject, m.text || '', from, m.html);
+        if (!m.subject) throw new Error('missing subject');
+        // No "to" = alert for the site owner: address it to this Gmail account itself.
+        createDraft(m.to || me(), m.subject, m.text || '', from, m.html);
         return { ok: true };
       } catch (err) {
         return { ok: false, error: String(err) };

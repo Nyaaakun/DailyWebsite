@@ -1,6 +1,6 @@
 import logging
 import re
-from datetime import date as Date, datetime, timedelta, timezone
+from datetime import date as Date, timedelta
 
 from sqlmodel import Session, func, select
 
@@ -12,17 +12,13 @@ from app.modules.anime.service import tracked_ids
 from app.modules.news.models import NewsArticle
 from app.notify import mailer, render
 from app.notify.models import NotificationLog, Subscription
+from app.tz import today_tw
 
 log = logging.getLogger("notify")
 
-TAIPEI = timezone(timedelta(hours=8))
 WEEKDAYS = ("週一", "週二", "週三", "週四", "週五", "週六", "週日")
 MAX_AGE_DAYS = {"news": 2, "anime": 3}
 BATCH = 20
-
-
-def today_tw() -> Date:
-    return datetime.now(TAIPEI).date()
 
 
 def _footer(path: str, page: str) -> list[str]:

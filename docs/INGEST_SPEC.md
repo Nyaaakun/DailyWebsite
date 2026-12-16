@@ -17,25 +17,23 @@ C:\Users\hp\Desktop\DailyWebsite\inbox\
 
 - 檔名建議：`news_2026-09-30.json`、`anime_2026-09-29.json`（檔名只要以 `.json` 結尾即可，內容才是判斷依據）
 - 編碼：**UTF-8**
-- Windows 工作排程「DailyWebsite Inbox Import」每 5 分鐘檢查一次，匯入成功 → 移到 `inbox\processed\`；格式錯誤 → 移到 `inbox\failed\`
+- Windows 工作排程「DailyWebsite Inbox Import」每 5 分鐘檢查一次，把檔案上傳到網站的匯入 API（方式 B）。匯入成功 → 移到 `inbox\processed\`；格式錯誤 → 移到 `inbox\failed\`；網站連不上或維護中 → 留在 inbox，下次排程再試
 - 電腦關機時放進來的檔案，開機後下一次排程會自動補匯入
 - （選用）若擔心檔案寫到一半被讀取，可以先寫成 `xxx.json.tmp`，寫完再改名為 `xxx.json`
 
 ### 方式 B：HTTP POST
 
-網站啟動中時，可以直接送出：
-
 ```bash
-curl -X POST http://localhost:8000/api/ingest -H "Content-Type: application/json; charset=utf-8" --data-binary @news_2026-09-30.json
+curl -X POST https://<網站>/api/ingest -H "X-API-Key: <key>" -H "Content-Type: application/json; charset=utf-8" --data-binary @news_2026-09-30.json
 ```
 
-- 成功回傳 `{"status":"ok","type":"news","count":10}`
+- 成功回傳 `{"status":"ok","type":"news","count":10,"notify":{...}}`，並自動準備訂閱者的信件
 - 格式錯誤回傳 HTTP 422，內容會指出哪個欄位有問題
-- 若有在 `backend\.env` 設定 `INGEST_API_KEY`，需加上 header：`-H "X-API-Key: <key>"`
+- 金鑰錯誤回傳 401；維護模式中回傳 503
 
 ### 匯入紀錄
 
-瀏覽器打開 `http://localhost:8000/api/ingest/logs` 可看到最近的匯入結果與錯誤訊息。
+`GET https://<網站>/api/ingest/logs`（同樣要帶 `X-API-Key`）可看到最近的匯入結果與錯誤訊息。
 
 ---
 

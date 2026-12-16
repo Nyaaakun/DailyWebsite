@@ -118,3 +118,11 @@ export interface AllowedEmail {
 
 export type SubscriptionKind = 'news' | 'anime'
 export type Subscriptions = Record<SubscriptionKind, boolean>
+
+export type AlertLevel = 'critical' | 'error' | 'warning'
+
+export interface Maintenance {
+  on: boolean
+  reason: string
+  since: string | null
+}

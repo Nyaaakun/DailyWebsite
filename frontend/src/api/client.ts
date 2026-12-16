@@ -1,6 +1,6 @@
 import { forgetUser } from '../composables/useAuth'
 import { router } from '../router'
-import type { AllowedEmail, AnimeDetail, Subscriptions, SubscriptionKind, AnimeSearchItem, Article, NewsPage, Schedule, Slide, Tracked } from './types'
+import type { AlertLevel, AllowedEmail, Maintenance, AnimeDetail, Subscriptions, SubscriptionKind, AnimeSearchItem, Article, NewsPage, Schedule, Slide, Tracked } from './types'
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(path, {
@@ -12,6 +12,13 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     const next = router.currentRoute.value.fullPath
     router.replace({ path: '/login', query: { next } })
     throw new Error('請先登入')
+  }
+  if (res.status === 503) {
+    const body = await res.clone().json().catch(() => null)
+    if (body?.detail === 'maintenance' && router.currentRoute.value.path !== '/maintenance') {
+      router.replace({ path: '/maintenance', query: { next: router.currentRoute.value.fullPath } })
+      throw new Error('網站暫停服務中')
+    }
   }
   if (!res.ok) {
     const body = await res.json().catch(() => null)
@@ -38,6 +45,11 @@ export const api = {
   subscriptions: () => request<Subscriptions>('/api/subscriptions'),
   setSubscription: (kind: SubscriptionKind, subscribed: boolean) =>
     request<Subscriptions>(`/api/subscriptions/${kind}`, { method: 'PUT', body: JSON.stringify({ subscribed }) }),
+  maintenance: () => request<Maintenance>('/api/maintenance'),
+  setMaintenance: (on: boolean, reason = '') =>
+    request<Maintenance>('/api/admin/maintenance', { method: 'PUT', body: JSON.stringify({ on, reason }) }),
+  testAlert: (level: AlertLevel) =>
+    request<{ sent: boolean }>('/api/admin/alerts/test', { method: 'POST', body: JSON.stringify({ level }) }),
   allowedEmails: () => request<AllowedEmail[]>('/api/admin/allowed-emails'),
   addAllowedEmail: (email: string) =>
     request<AllowedEmail[]>('/api/admin/allowed-emails', { method: 'POST', body: JSON.stringify({ email }) }),

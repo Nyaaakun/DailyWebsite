@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { api } from '../api/client'
-import type { AllowedEmail } from '../api/types'
+import type { AlertLevel, AllowedEmail, Maintenance } from '../api/types'
 import StateMessage from '../components/StateMessage.vue'
 import { user } from '../composables/useAuth'
 import { useFetch } from '../composables/useFetch'
@@ -38,6 +38,51 @@ async function add() {
 async function remove(row: AllowedEmail) {
   if (!confirm(`要移除 ${row.email} 嗎？對方會立刻被登出，之後也無法再登入。追蹤和評分資料會保留。`)) return
   await run(() => api.removeAllowedEmail(row.email), `已移除 ${row.email}。`)
+}
+
+const maint = ref<Maintenance | null>(null)
+const maintReason = ref('')
+const maintBusy = ref(false)
+const maintError = ref<string | null>(null)
+api.maintenance().then((m) => (maint.value = m)).catch((e) => (maintError.value = String(e)))
+
+async function toggleMaintenance() {
+  if (!maint.value) return
+  const on = !maint.value.on
+  if (on && !confirm('確定要開啟維護模式？除了管理者以外，所有人都會無法使用網站，本機匯入也會暫停。')) return
+  maintBusy.value = true
+  maintError.value = null
+  try {
+    maint.value = await api.setMaintenance(on, maintReason.value)
+    maintReason.value = ''
+  } catch (e) {
+    maintError.value = e instanceof Error ? e.message : String(e)
+  } finally {
+    maintBusy.value = false
+  }
+}
+
+const ALERT_LEVELS: { level: AlertLevel; label: string }[] = [
+  { level: 'critical', label: 'critical' },
+  { level: 'error', label: 'error' },
+  { level: 'warning', label: 'warning' },
+]
+const alertBusy = ref(false)
+const alertMessage = ref<{ ok: boolean; text: string } | null>(null)
+
+async function testAlert(level: AlertLevel) {
+  alertBusy.value = true
+  alertMessage.value = null
+  try {
+    const { sent } = await api.testAlert(level)
+    alertMessage.value = sent
+      ? { ok: true, text: `已建立 ${level} 測試警報草稿，主旨是「DailyWebsiteAlert: [${level}] 測試警報」。` }
+      : { ok: false, text: '沒有建立草稿。請確認 Vercel 已設定 APPS_SCRIPT_URL 和 APPS_SCRIPT_SECRET，細節可看 Vercel 的 Logs。' }
+  } catch (e) {
+    alertMessage.value = { ok: false, text: e instanceof Error ? e.message : String(e) }
+  } finally {
+    alertBusy.value = false
+  }
 }
 
 function formatTime(iso: string | null) {
@@ -130,6 +175,73 @@ function formatTime(iso: string | null) {
           </button>
         </li>
       </ul>
+    </section>
+
+    <section
+      class="mt-6 rounded-lg p-5 md:p-6"
+      :class="maint?.on ? 'bg-today-soft' : 'bg-surface'"
+    >
+      <h2 class="font-serif text-lg font-semibold">維護模式</h2>
+      <p class="mt-1 text-sm leading-relaxed text-muted">
+        緊急停止開關。開啟後幾秒內生效：除了管理者，所有人都只會看到「暫停服務中」，資料匯入與寄信也會停止。管理者仍可正常使用網站。
+      </p>
+      <p v-if="maintError" role="alert" class="mt-3 text-sm text-today">{{ maintError }}</p>
+      <template v-if="maint">
+        <p class="mt-4 text-[15px]">
+          目前狀態：
+          <strong :class="maint.on ? 'text-today' : 'text-accent'">{{ maint.on ? '維護中' : '正常運作' }}</strong>
+          <span v-if="maint.on && maint.since" class="ml-1 text-xs text-muted">（{{ formatTime(maint.since) }} 開啟）</span>
+        </p>
+        <p v-if="maint.on && maint.reason" class="mt-1 text-sm text-muted">原因：{{ maint.reason }}</p>
+        <form class="mt-3 flex gap-2" @submit.prevent="toggleMaintenance">
+          <template v-if="!maint.on">
+            <label for="maint-reason" class="sr-only">原因（會顯示給使用者）</label>
+            <input
+              id="maint-reason"
+              v-model="maintReason"
+              maxlength="200"
+              placeholder="原因（選填，會顯示給使用者）"
+              class="min-w-0 flex-1 rounded-full border border-line bg-bg px-4 py-2 text-[15px] outline-none focus:border-accent"
+            />
+          </template>
+          <button
+            type="submit"
+            :disabled="maintBusy"
+            class="shrink-0 rounded-full px-5 py-2 text-sm font-medium transition disabled:opacity-50"
+            :class="maint.on ? 'bg-accent text-on-accent' : 'bg-today text-on-accent'"
+          >
+            {{ maint.on ? '解除維護模式' : '開啟維護模式' }}
+          </button>
+        </form>
+      </template>
+    </section>
+
+    <section class="mt-6 rounded-lg bg-surface p-5 md:p-6">
+      <h2 class="font-serif text-lg font-semibold">問題警報</h2>
+      <p class="mt-1 text-sm leading-relaxed text-muted">
+        網站出問題時，會在 Gmail 建立主旨為「DailyWebsiteAlert: [等級] 內容」的草稿，由寄信程式寄給你。同一個問題在冷卻時間內只寄一封：critical 15 分鐘、error 1 小時、warning 24 小時。
+      </p>
+      <div class="mt-4 flex flex-wrap items-center gap-2">
+        <span class="text-sm text-muted">寄測試警報：</span>
+        <button
+          v-for="a in ALERT_LEVELS"
+          :key="a.level"
+          type="button"
+          :disabled="alertBusy"
+          class="rounded-full border border-line px-3 py-1 text-sm transition hover:border-accent hover:text-accent disabled:opacity-50"
+          @click="testAlert(a.level)"
+        >
+          {{ a.label }}
+        </button>
+      </div>
+      <p
+        v-if="alertMessage"
+        role="status"
+        class="mt-3 rounded-md px-4 py-2.5 text-sm"
+        :class="alertMessage.ok ? 'bg-accent-soft text-accent' : 'bg-today-soft text-today'"
+      >
+        {{ alertMessage.text }}
+      </p>
     </section>
   </div>
 </template>

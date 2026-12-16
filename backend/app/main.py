@@ -1,17 +1,18 @@
 import logging
-import threading
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
+from app.alerts.router import router as alerts_router
 from app.auth.admin import router as admin_router
 from app.auth.router import router as auth_router
 from app.config import settings
 from app.db import init_db
 from app.ingest.router import router as ingest_router
-from app.ingest.service import start_inbox_watcher
+from app.maintenance.gate import maintenance_gate
+from app.maintenance.router import router as maintenance_router
 from app.modules.anime.router import router as anime_router
 from app.modules.digest.router import router as digest_router
 from app.modules.news.router import router as news_router
@@ -23,16 +24,13 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     init_db()
-    stop = threading.Event()
-    if settings.inbox_enabled:
-        start_inbox_watcher(stop)
     yield
-    stop.set()
 
 
 app = FastAPI(title="Daily Website", lifespan=lifespan)
+app.middleware("http")(maintenance_gate)
 
-for r in (auth_router, admin_router, news_router, anime_router, digest_router, ingest_router, notify_router):
+for r in (auth_router, admin_router, alerts_router, maintenance_router, news_router, anime_router, digest_router, ingest_router, notify_router):
     app.include_router(r)
 
 

@@ -4,6 +4,7 @@ from sqlmodel import Session, col, select
 
 from app.auth.models import UserAnime
 from app.config import settings
+from app.tz import today_tw
 from app.db import now
 from app.modules.anime.models import Anime, AnimePlatform
 from app.modules.anime.schemas import (
@@ -58,7 +59,7 @@ def tracked_ids(session: Session, user_id: int) -> set[int]:
 
 
 def get_schedule(session: Session, user_id: int, today: Date | None = None) -> ScheduleOut:
-    today = today or Date.today()
+    today = today or today_tw()
     cutoff = today - timedelta(days=settings.anime_hide_after_days)
     visible = session.exec(select(Anime).where(Anime.last_updated_date >= cutoff)).all()
     mine = tracked_ids(session, user_id)

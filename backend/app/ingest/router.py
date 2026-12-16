@@ -22,9 +22,10 @@ def check_key(x_api_key: str | None = Header(default=None)):
 
 
 @router.post("", dependencies=[Depends(check_key)])
-def ingest(data: dict = Body(...)):
+def ingest(data: dict = Body(...), x_ingest_source: str | None = Header(default=None)):
+    source = f"api:{x_ingest_source[:100]}" if x_ingest_source else "api"
     try:
-        entry = ingest_payload(data, "api")
+        entry = ingest_payload(data, source)
     except IngestError as e:
         raise HTTPException(422, str(e))
     return {"status": "ok", "type": entry.type, "count": entry.count, "notify": safe_run()}
