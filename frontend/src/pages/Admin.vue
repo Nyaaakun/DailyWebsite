@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { api } from '../api/client'
-import type { AlertLevel, AllowedEmail, Maintenance } from '../api/types'
+import type { AccessRequest, AlertLevel, AllowedEmail, Maintenance } from '../api/types'
 import StateMessage from '../components/StateMessage.vue'
 import { user } from '../composables/useAuth'
 import { useFetch } from '../composables/useFetch'
@@ -38,6 +38,42 @@ async function add() {
 async function remove(row: AllowedEmail) {
   if (!confirm(`要移除 ${row.email} 嗎？對方會立刻被登出，之後也無法再登入。追蹤和評分資料會保留。`)) return
   await run(() => api.removeAllowedEmail(row.email), `已移除 ${row.email}。`)
+}
+
+const requests = ref<AccessRequest[]>([])
+const reqBusy = ref(false)
+const reqMessage = ref<{ ok: boolean; text: string } | null>(null)
+api.accessRequests().then((r) => (requests.value = r)).catch((e) => (reqMessage.value = { ok: false, text: String(e) }))
+
+async function approve(r: AccessRequest) {
+  reqBusy.value = true
+  reqMessage.value = null
+  try {
+    const res = await api.approveRequest(r.email)
+    requests.value = res.requests
+    data.value = res.allowed
+    reqMessage.value = res.mailed
+      ? { ok: true, text: `已核准 ${r.email}，開通通知信已建立草稿。` }
+      : { ok: false, text: `已核准 ${r.email}，但開通通知信沒有建立成功，請自行通知對方。` }
+  } catch (e) {
+    reqMessage.value = { ok: false, text: e instanceof Error ? e.message : String(e) }
+  } finally {
+    reqBusy.value = false
+  }
+}
+
+async function reject(r: AccessRequest) {
+  if (!confirm(`要拒絕 ${r.email} 的申請嗎？對方之後再登入也不會重新申請，也不會再通知你。`)) return
+  reqBusy.value = true
+  reqMessage.value = null
+  try {
+    requests.value = await api.rejectRequest(r.email)
+    reqMessage.value = { ok: true, text: `已拒絕 ${r.email}。之後想讓他使用，直接加進下方的允許名單即可。` }
+  } catch (e) {
+    reqMessage.value = { ok: false, text: e instanceof Error ? e.message : String(e) }
+  } finally {
+    reqBusy.value = false
+  }
 }
 
 const maint = ref<Maintenance | null>(null)
@@ -100,6 +136,50 @@ function formatTime(iso: string | null) {
 <template>
   <div class="max-w-[42rem]">
     <h1 class="mb-6 font-serif text-2xl font-semibold md:text-3xl">管理</h1>
+
+    <section v-if="requests.length || reqMessage" class="mb-6 rounded-lg bg-accent-soft p-5 md:p-6">
+      <h2 class="font-serif text-lg font-semibold">
+        使用申請<span v-if="requests.length" class="ml-2 text-sm font-normal text-muted">{{ requests.length }} 筆待處理</span>
+      </h2>
+      <p class="mt-1 text-sm leading-relaxed text-muted">核准後會加入允許名單，並寄一封開通通知給對方。</p>
+      <p
+        v-if="reqMessage"
+        role="status"
+        class="mt-3 rounded-md px-4 py-2.5 text-sm"
+        :class="reqMessage.ok ? 'bg-surface text-accent' : 'bg-today-soft text-today'"
+      >
+        {{ reqMessage.text }}
+      </p>
+      <ul v-if="requests.length" class="mt-3 divide-y divide-line">
+        <li v-for="r in requests" :key="r.email" class="flex flex-wrap items-center gap-3 py-3">
+          <img v-if="r.picture" :src="r.picture" alt="" referrerpolicy="no-referrer" class="size-9 shrink-0 rounded-full" />
+          <div class="min-w-0 flex-1">
+            <p class="truncate text-[15px]">{{ r.name }}</p>
+            <p class="truncate text-xs text-muted">
+              {{ r.email }}，{{ formatTime(r.created_at) }} 申請<template v-if="r.attempts > 1">，嘗試登入 {{ r.attempts }} 次</template>
+            </p>
+          </div>
+          <div class="flex shrink-0 gap-2">
+            <button
+              type="button"
+              :disabled="reqBusy"
+              class="rounded-full bg-accent px-4 py-1.5 text-sm font-medium text-on-accent transition disabled:opacity-50"
+              @click="approve(r)"
+            >
+              核准
+            </button>
+            <button
+              type="button"
+              :disabled="reqBusy"
+              class="rounded-full px-3 py-1.5 text-sm text-today transition hover:bg-today-soft disabled:opacity-50"
+              @click="reject(r)"
+            >
+              拒絕
+            </button>
+          </div>
+        </li>
+      </ul>
+    </section>
 
     <section class="rounded-lg bg-surface p-5 md:p-6">
       <h2 class="font-serif text-lg font-semibold">允許登入的帳號</h2>

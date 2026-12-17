@@ -7,13 +7,14 @@ import { loginUrl } from '../composables/useAuth'
 const route = useRoute()
 
 const ERRORS: Record<string, string> = {
-  forbidden: '這個 Google 帳號沒有使用權限。請換一個帳號，或請網站管理者把它加進允許名單。',
+  forbidden: '這個 Google 帳號沒有使用權限，也無法送出申請。請換一個帳號，或直接聯絡網站管理者。',
   cancelled: '登入已取消。',
   state: '登入連結已失效，請再按一次登入。',
   google: 'Google 驗證沒有成功，請再試一次。',
   config: '網站還沒設定 Google 登入，請管理者設定 GOOGLE_CLIENT_ID 與 GOOGLE_CLIENT_SECRET。',
 }
 
+const pending = computed(() => route.query.error === 'pending')
 const error = computed(() => ERRORS[String(route.query.error ?? '')] ?? null)
 const href = computed(() => {
   const next = typeof route.query.next === 'string' ? route.query.next : '/'
@@ -35,6 +36,10 @@ const href = computed(() => {
         <h1 class="mt-4 font-serif text-3xl font-black">Daily</h1>
         <p class="mt-2 text-sm text-muted">每日新聞與動畫更新</p>
 
+        <div v-if="pending" role="status" class="mt-6 rounded-md bg-accent-soft px-4 py-3 text-left text-sm leading-relaxed">
+          <p class="font-semibold text-accent">申請中</p>
+          <p class="mt-1">已送出使用申請。管理者核准後，會寄信到你的 Google 信箱通知你，之後就能用同一個帳號登入。</p>
+        </div>
         <p v-if="error" role="alert" class="mt-6 rounded-md bg-today-soft px-4 py-3 text-left text-sm leading-relaxed text-today">
           {{ error }}
         </p>

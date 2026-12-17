@@ -5,7 +5,7 @@ from fastapi.responses import RedirectResponse
 from pydantic import BaseModel
 from sqlmodel import Session
 
-from app.auth import service
+from app.auth import requests as access_requests, service
 from app.auth.deps import SESSION_COOKIE, current_user, is_https, set_session_cookie
 from app.auth.models import User
 from app.config import settings
@@ -95,7 +95,13 @@ def callback(
     except service.AuthError as e:
         return _to_login(e.code, request, f"錯誤代碼：{e.code}")
     if not service.is_allowed(session, claims["email"]):
-        return _to_login("forbidden", request, f"帳號：{claims['email']}\n要讓這個帳號使用，請到管理頁加入允許名單。")
+        from app.monitor import client_ip
+
+        status = access_requests.record(session, claims, client_ip(request))
+        if status == "pending":
+            return _to_login("pending")
+        reason = "申請已被拒絕" if status == "rejected" else f"待審核申請已達上限 {access_requests.MAX_PENDING} 筆，不再接受新申請"
+        return _to_login("forbidden", request, f"帳號：{claims['email']}\n{reason}。")
 
     user = service.upsert_user(session, claims)
     token = service.create_session(session, user)

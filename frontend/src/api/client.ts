@@ -1,6 +1,6 @@
 import { forgetUser } from '../composables/useAuth'
 import { router } from '../router'
-import type { AlertLevel, AllowedEmail, Maintenance, AnimeDetail, Subscriptions, SubscriptionKind, AnimeSearchItem, Article, NewsPage, Schedule, Slide, Tracked } from './types'
+import type { AccessRequest, AlertLevel, AllowedEmail, Maintenance, AnimeDetail, Subscriptions, SubscriptionKind, AnimeSearchItem, Article, NewsPage, Schedule, Slide, Tracked } from './types'
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(path, {
@@ -55,4 +55,12 @@ export const api = {
     request<AllowedEmail[]>('/api/admin/allowed-emails', { method: 'POST', body: JSON.stringify({ email }) }),
   removeAllowedEmail: (email: string) =>
     request<AllowedEmail[]>(`/api/admin/allowed-emails/${encodeURIComponent(email)}`, { method: 'DELETE' }),
+  accessRequests: () => request<AccessRequest[]>('/api/admin/access-requests'),
+  approveRequest: (email: string) =>
+    request<{ mailed: boolean; requests: AccessRequest[]; allowed: AllowedEmail[] }>(
+      `/api/admin/access-requests/${encodeURIComponent(email)}/approve`,
+      { method: 'POST' },
+    ),
+  rejectRequest: (email: string) =>
+    request<AccessRequest[]>(`/api/admin/access-requests/${encodeURIComponent(email)}/reject`, { method: 'POST' }),
 }

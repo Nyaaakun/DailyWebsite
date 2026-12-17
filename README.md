@@ -48,6 +48,8 @@ cd frontend; npm run dev
 
 整個網站要登入才能看，追蹤清單和評分每個帳號各自分開。管理者由資料庫 `app_user.is_admin` 決定，管理者可以在網站的管理頁加入或移除允許登入的 email。網站不存密碼，只存 Google 帳號的 email、名字、頭像和登入 session（90 天，常用會自動延長）。匯入（`/api/ingest` 與 inbox）不需要登入。
 
+不在名單上的帳號登入時會自動送出「使用申請」（`access_request` 表），登入頁顯示「申請中」，並寄一封 `DailyWebsiteNotification: 新的使用申請：<名稱>` 給 `ALERT_TO`（同一個帳號重複登入不會重寄）。管理者在管理頁核准後，帳號加入允許名單，並寄 `DailyWebsiteNotification: 你的 Daily 帳號已開通` 給對方；拒絕後對方再登入只會看到沒有權限，不會再通知。待審核申請超過 30 筆時暫停接受新申請。
+
 1. 到 Google Cloud Console 建立專案，設定「OAuth 同意畫面」（外部，只要 `openid`、`email`、`profile`）
 2. 建立「OAuth 用戶端 ID」（網頁應用程式），已授權的重新導向 URI 填 `https://<網站網址>/api/auth/callback`（本機測試可再加 `http://localhost:8000/api/auth/callback`）
 3. 把 Client ID 和 Client Secret 填進 Vercel 環境變數（本機則是 `backend/.env`），重新部署

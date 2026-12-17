@@ -116,6 +116,15 @@ export interface AllowedEmail {
   subscriptions: SubscriptionKind[]
 }
 
+export interface AccessRequest {
+  email: string
+  name: string
+  picture: string | null
+  attempts: number
+  created_at: string
+  last_attempt_at: string
+}
+
 export type SubscriptionKind = 'news' | 'anime'
 export type Subscriptions = Record<SubscriptionKind, boolean>
 

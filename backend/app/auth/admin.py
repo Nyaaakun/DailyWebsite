@@ -6,7 +6,8 @@ from pydantic import BaseModel, field_validator
 from sqlmodel import Session, delete, select
 
 from app.auth.deps import require_admin
-from app.auth.models import AllowedEmail, User, UserSession
+from app.auth import requests as access_requests
+from app.auth.models import AccessRequest, AllowedEmail, User, UserSession
 from app.db import get_session
 from app.notify.models import KINDS, Subscription
 
@@ -71,6 +72,7 @@ def add_allowed(body: AllowedEmailIn, admin: User = Depends(require_admin), sess
     if _is_admin_email(session, body.email) or session.get(AllowedEmail, body.email):
         raise HTTPException(409, "這個 email 已經在名單裡")
     session.add(AllowedEmail(email=body.email, added_by=admin.email))
+    access_requests.forget(session, body.email)
     session.commit()
     return _list(session)
 
@@ -89,3 +91,42 @@ def remove_allowed(email: str, _: User = Depends(require_admin), session: Sessio
         session.exec(delete(UserSession).where(UserSession.user_id == user.id))
     session.commit()
     return _list(session)
+
+
+class AccessRequestOut(BaseModel):
+    email: str
+    name: str
+    picture: str | None
+    attempts: int
+    created_at: datetime
+    last_attempt_at: datetime
+
+
+def _request(session: Session, email: str) -> AccessRequest:
+    row = session.get(AccessRequest, email.strip().lower())
+    if not row or row.status != "pending":
+        raise HTTPException(404, "找不到這筆申請，可能已經處理過了")
+    return row
+
+
+@router.get("/access-requests", response_model=list[AccessRequestOut])
+def list_requests(_: User = Depends(require_admin), session: Session = Depends(get_session)):
+    return access_requests.pending(session)
+
+
+class ApproveOut(BaseModel):
+    mailed: bool
+    requests: list[AccessRequestOut]
+    allowed: list[AllowedEmailOut]
+
+
+@router.post("/access-requests/{email}/approve", response_model=ApproveOut)
+def approve_request(email: str, admin: User = Depends(require_admin), session: Session = Depends(get_session)):
+    mailed = access_requests.approve(session, _request(session, email), admin.email)
+    return {"mailed": mailed, "requests": access_requests.pending(session), "allowed": _list(session)}
+
+
+@router.post("/access-requests/{email}/reject", response_model=list[AccessRequestOut])
+def reject_request(email: str, _: User = Depends(require_admin), session: Session = Depends(get_session)):
+    access_requests.reject(session, _request(session, email))
+    return access_requests.pending(session)

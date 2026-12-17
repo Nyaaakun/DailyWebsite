@@ -48,3 +48,18 @@ class AllowedEmail(SQLModel, table=True):
     email: str = Field(primary_key=True)
     added_by: str = ""
     created_at: datetime = Field(default_factory=utcnow)
+
+
+class AccessRequest(SQLModel, table=True):
+    """Unknown Google account that tried to log in, waiting for an admin decision."""
+
+    __tablename__ = "access_request"
+
+    email: str = Field(primary_key=True)
+    name: str = ""
+    picture: str | None = None
+    status: str = "pending"  # pending | rejected
+    attempts: int = 1
+    ip: str = ""
+    created_at: datetime = Field(default_factory=utcnow)
+    last_attempt_at: datetime = Field(default_factory=utcnow)
