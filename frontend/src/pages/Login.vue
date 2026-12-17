@@ -52,6 +52,7 @@ const href = computed(() => {
           使用 Google 帳號登入
         </a>
         <p class="mt-4 text-xs leading-relaxed text-muted">登入後會一直保持登入，你的追蹤清單和評分只有你看得到。</p>
+        <RouterLink to="/privacy" class="mt-3 inline-block text-xs text-muted underline underline-offset-4 hover:text-accent">隱私權政策</RouterLink>
       </section>
     </div>
   </div>
