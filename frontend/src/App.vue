@@ -19,6 +19,9 @@ const bare = computed(() => !!route.meta.public)
       :class="[width, speech.active ? 'pb-56 md:pb-36' : 'pb-24 md:pb-12']"
     >
       <RouterView />
+      <footer v-if="route.path !== '/privacy'" class="mt-16 text-center text-xs text-muted">
+        <RouterLink to="/privacy" class="underline-offset-4 hover:text-accent hover:underline">隱私權政策</RouterLink>
+      </footer>
     </main>
     <PlayerBar v-if="!bare" />
     <MobileTabBar v-if="!bare" />
