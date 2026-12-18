@@ -127,7 +127,7 @@ export interface AccessRequest {
 
 export type SubscriptionKind = 'news' | 'anime' | 'acg'
 
-export type AcgKind = 'movie' | 'game' | 'book' | 'event' | 'goods'
+export type AcgKind = 'movie' | 'game' | 'book' | 'event' | 'concert' | 'goods'
 
 export interface AcgItem {
   id: number
@@ -136,6 +136,8 @@ export interface AcgItem {
   title: string
   starts_on: string | null
   ends_on: string | null
+  sale_on: string | null
+  sale_note: string
   date_note: string
   status: 'scheduled' | 'delayed' | 'cancelled'
   location: string

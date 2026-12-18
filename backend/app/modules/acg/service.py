@@ -9,15 +9,15 @@ from app.modules.acg.models import AcgItem, AcgTrack
 from app.modules.acg.schemas import AcgIngest, AcgItemOut, AcgListOut, SourceOut
 from app.tz import today_tw
 
-KIND_LABELS = {"movie": "電影", "game": "遊戲", "book": "書", "event": "活動", "goods": "周邊"}
-START_WORDS = {"movie": "上映", "game": "發售", "book": "出版", "event": "開始", "goods": "發售"}
+KIND_LABELS = {"movie": "電影", "game": "遊戲", "book": "書", "event": "活動", "concert": "演唱會", "goods": "周邊"}
+START_WORDS = {"movie": "上映", "game": "發售", "book": "出版", "event": "開始", "concert": "開演", "goods": "發售"}
 PAST_LIMIT = 100
 RECENT_DAYS = 7  # releases without an end date stay under "upcoming" this long
 KEEP_DAYS = 365  # items that ended longer ago are deleted by cleanup()
 
 # Optional fields: (default when the producer sends null)
 FIELDS = {
-    "region": "tw", "starts_on": None, "ends_on": None, "date_note": "", "status": "scheduled",
+    "region": "tw", "starts_on": None, "ends_on": None, "sale_on": None, "sale_note": "", "date_note": "", "status": "scheduled",
     "location": "", "platforms": [], "related": "", "summary": "", "url": None, "image_url": None, "sources": [],
 }
 
@@ -75,7 +75,7 @@ def tracked_ids(session: Session, user_id: int) -> set[int]:
 def to_out(item: AcgItem, tracked: set[int], anime_titles: list[str]) -> AcgItemOut:
     return AcgItemOut(
         id=item.id, kind=item.kind, region=item.region, title=item.title, starts_on=item.starts_on,
-        ends_on=item.ends_on, date_note=item.date_note, status=item.status, location=item.location,
+        ends_on=item.ends_on, sale_on=item.sale_on, sale_note=item.sale_note, date_note=item.date_note, status=item.status, location=item.location,
         platforms=item.platforms or [], related=item.related, summary=item.summary, url=item.url,
         image_url=item.image_url, sources=[SourceOut(**s) for s in item.sources or []],
         is_tracked=item.id in tracked, related_tracked=related_to(item, anime_titles),
@@ -88,7 +88,7 @@ def last_day():
 
 def _upcoming(today: Date):
     recent = and_(col(AcgItem.ends_on).is_(None), AcgItem.starts_on >= today - timedelta(days=RECENT_DAYS))
-    return or_(col(AcgItem.starts_on).is_(None), last_day() >= today, recent)
+    return or_(col(AcgItem.starts_on).is_(None), last_day() >= today, recent, AcgItem.sale_on >= today)
 
 
 def known(session: Session, today: Date | None = None) -> list[dict]:
@@ -97,7 +97,7 @@ def known(session: Session, today: Date | None = None) -> list[dict]:
     items = session.exec(select(AcgItem).where(_upcoming(today)).order_by(AcgItem.key)).all()
     return [
         {"id": i.key, "kind": i.kind, "region": i.region, "title": i.title, "starts_on": i.starts_on,
-         "ends_on": i.ends_on, "date_note": i.date_note, "status": i.status, "has_image": bool(i.image_url)}
+         "ends_on": i.ends_on, "sale_on": i.sale_on, "date_note": i.date_note, "status": i.status, "has_image": bool(i.image_url)}
         for i in items
     ]
 
@@ -153,19 +153,21 @@ def this_week(session: Session, user_id: int, today: Date | None = None) -> list
 
 
 def reminders(session: Session, user_id: int, day: Date) -> list[tuple[AcgItem, str]]:
-    """Tracked items that start, or (multi-day events) end, the day after `day`."""
+    """Tracked items whose ticket sale opens, that start, or (multi-day events) end, the day after `day`."""
     tomorrow = day + timedelta(days=1)
     items = session.exec(
         select(AcgItem).join(AcgTrack, AcgTrack.item_id == AcgItem.id).where(
             AcgTrack.user_id == user_id,
             AcgItem.status != "cancelled",
-            or_(AcgItem.starts_on == tomorrow, AcgItem.ends_on == tomorrow),
+            or_(AcgItem.sale_on == tomorrow, AcgItem.starts_on == tomorrow, AcgItem.ends_on == tomorrow),
         )
     ).all()
     out = []
     for i in sorted(items, key=lambda i: i.title):
+        if i.sale_on == tomorrow:
+            out.append((i, "明天開賣"))
         if i.starts_on == tomorrow:
             out.append((i, f"明天{START_WORDS.get(i.kind, '開始')}"))
-        elif i.ends_on != i.starts_on:
+        elif i.ends_on == tomorrow and i.ends_on != i.starts_on:
             out.append((i, "明天是最後一天"))
     return out

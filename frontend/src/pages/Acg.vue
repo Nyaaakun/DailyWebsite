@@ -13,6 +13,7 @@ const KINDS: { key: AcgKind; label: string }[] = [
   { key: 'game', label: '遊戲' },
   { key: 'book', label: '書' },
   { key: 'event', label: '活動' },
+  { key: 'concert', label: '演唱會' },
   { key: 'goods', label: '周邊' },
 ]
 const KIND_LABEL = Object.fromEntries(KINDS.map((k) => [k.key, k.label])) as Record<AcgKind, string>
@@ -58,6 +59,27 @@ function addDays(iso: string, n: number) {
   return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`
 }
 
+// An item with an upcoming ticket sale shows twice: on its sale date and on its own date.
+interface Entry {
+  key: string
+  item: AcgItem
+  sale: boolean
+  date: string | null
+}
+
+const entries = computed<Entry[]>(() => {
+  const today = data.value?.today ?? ''
+  const out: Entry[] = []
+  for (const i of filtered.value) {
+    out.push({ key: `${i.id}`, item: i, sale: false, date: i.starts_on })
+    if (!past.value && i.sale_on && i.sale_on >= today && i.status !== 'cancelled')
+      out.push({ key: `${i.id}-sale`, item: i, sale: true, date: i.sale_on })
+  }
+  if (!past.value)
+    out.sort((a, b) => (a.date ?? '9999') .localeCompare(b.date ?? '9999') || a.item.title.localeCompare(b.item.title))
+  return out
+})
+
 const RECENT = '最近 7 天發售・上映'
 const FIXED = [RECENT, '進行中・今天', '本週', '下週']
 
@@ -66,19 +88,19 @@ const groups = computed(() => {
   if (!today) return []
   const endOfWeek = addDays(today, 6 - mondayIndex(today))
   const endOfNext = addDays(endOfWeek, 7)
-  const map = new Map<string, AcgItem[]>()
-  const put = (label: string, item: AcgItem) => map.set(label, [...(map.get(label) ?? []), item])
-  for (const i of filtered.value) {
-    const s = i.starts_on
+  const map = new Map<string, Entry[]>()
+  const put = (label: string, e: Entry) => map.set(label, [...(map.get(label) ?? []), e])
+  for (const e of entries.value) {
+    const s = e.date
     let label: string
     if (past.value) label = s ? `${s.slice(0, 4)} 年 ${Number(s.slice(5, 7))} 月` : '日期未定'
     else if (!s) label = '日期未定'
-    else if (s < today && !i.ends_on) label = RECENT
+    else if (s < today && !e.sale && !e.item.ends_on) label = RECENT
     else if (s <= today) label = '進行中・今天'
     else if (s <= endOfWeek) label = '本週'
     else if (s <= endOfNext) label = '下週'
     else label = `${s.slice(0, 4)} 年 ${Number(s.slice(5, 7))} 月`
-    put(label, i)
+    put(label, e)
   }
   const rank = (l: string) => (FIXED.includes(l) ? FIXED.indexOf(l) : l === '日期未定' ? 99 : 10)
   return [...map.entries()]
@@ -98,8 +120,12 @@ function weekday(i: AcgItem) {
   return WEEKDAYS[mondayIndex(i.starts_on)]
 }
 
+function saleText(i: AcgItem) {
+  return i.sale_on ? `售票 ${formatShort(i.sale_on)}${i.sale_note ? ` ${i.sale_note}` : ''}` : ''
+}
+
 function meta(i: AcgItem) {
-  return [i.location, i.platforms.join(' / '), i.related && `《${i.related}》`, i.starts_on && i.date_note]
+  return [saleText(i), i.location, i.platforms.join(' / '), i.related && `《${i.related}》`, i.starts_on && i.date_note]
     .filter(Boolean)
     .join('｜')
 }
@@ -180,7 +206,7 @@ const bell = 'M6 16V11a6 6 0 0 1 12 0v5l2 2H4l2-2ZM10 20a2 2 0 0 0 4 0'
     </div>
 
     <p class="mb-4 text-sm leading-relaxed text-muted">
-      按「追蹤」的項目，在開始或發售的前一天（多天的活動還有最後一天的前一天）會寄提醒信給你，要先按上方的「訂閱 email」。
+      按「追蹤」的項目，在開賣、開始或發售的前一天（多天的活動還有最後一天的前一天）會寄提醒信給你，要先按上方的「訂閱 email」。
     </p>
     <p v-if="trackError" role="alert" class="mb-3 text-sm text-today">{{ trackError }}</p>
 
@@ -197,18 +223,21 @@ const bell = 'M6 16V11a6 6 0 0 1 12 0v5l2 2H4l2-2ZM10 20a2 2 0 0 0 4 0'
       </h2>
       <ul class="divide-y divide-line rounded-lg bg-surface">
         <li
-          v-for="i in g.items"
-          :key="i.id"
+          v-for="{ key, item: i, sale } in g.items"
+          :key="key"
           class="flex gap-4 px-4 py-4"
           :class="i.status === 'cancelled' && 'opacity-60'"
         >
           <div class="w-16 shrink-0 pt-0.5 text-center md:w-20">
-            <div class="font-serif text-[15px] font-semibold tabular-nums leading-tight">{{ dateText(i) }}</div>
-            <div class="mt-0.5 text-xs text-muted">{{ weekday(i) }}</div>
+            <div class="font-serif text-[15px] font-semibold tabular-nums leading-tight">
+              {{ sale ? formatShort(i.sale_on!) : dateText(i) }}
+            </div>
+            <div class="mt-0.5 text-xs text-muted">{{ sale ? WEEKDAYS[mondayIndex(i.sale_on!)] : weekday(i) }}</div>
           </div>
 
           <div class="min-w-0 flex-1">
             <div class="flex flex-wrap items-center gap-1.5 text-xs">
+              <span v-if="sale" class="rounded-full bg-today-soft px-2 py-0.5 font-medium text-today">開賣</span>
               <span class="rounded-full bg-surface-2 px-2 py-0.5">{{ KIND_LABEL[i.kind] }}</span>
               <span v-if="i.region === 'jp'" class="rounded-full border border-line px-2 py-0.5 text-muted">日本</span>
               <span v-if="i.status === 'delayed'" class="rounded-full bg-today-soft px-2 py-0.5 text-today">延期</span>
@@ -220,6 +249,10 @@ const bell = 'M6 16V11a6 6 0 0 1 12 0v5l2 2H4l2-2ZM10 20a2 2 0 0 0 4 0'
               <template v-else>{{ i.title }}</template>
             </h3>
             <p v-if="i.url" class="mt-0.5 text-xs text-muted">官網：{{ host(i.url) }}</p>
+            <p v-if="sale" class="mt-1 text-sm text-muted">
+              {{ [i.sale_note, `${KIND_LABEL[i.kind]}日期 ${dateText(i)}`, i.location].filter(Boolean).join('｜') }}
+            </p>
+            <template v-else>
             <p v-if="meta(i)" class="mt-1 text-sm text-muted">{{ meta(i) }}</p>
             <img
               v-if="i.image_url && !broken.has(i.id)"
@@ -240,6 +273,7 @@ const bell = 'M6 16V11a6 6 0 0 1 12 0v5l2 2H4l2-2ZM10 20a2 2 0 0 0 4 0'
                 class="underline-offset-4 hover:text-accent hover:underline"
               >{{ s.name }}</a>（{{ host(s.url) }}）</template>
             </p>
+            </template>
           </div>
 
           <button

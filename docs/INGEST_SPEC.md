@@ -164,14 +164,16 @@ curl -X POST https://<網站>/api/ingest -H "X-API-Key: <key>" -H "Content-Type:
 | `date` | ✔ | 產生資料的日期（`YYYY-MM-DD`），只做紀錄 |
 | `items` | ✔ | 項目陣列（上限 500） |
 | `id` | ✔ | **固定識別碼**，覆蓋用的 key，不能有空白。格式 `<kind>-<英文或拼音簡稱>-<tw/jp>`，例如 `game-mhwilds-dlc2-jp`。**同一個項目之後每次都要用同一個 id，延期也不能改** |
-| `kind` | ✔ | `movie` 電影、`game` 遊戲、`book` 漫畫／輕小說、`event` 展覽活動（含快閃店、聯名咖啡廳）、`goods` 周邊／一番賞 |
+| `kind` | ✔ | `movie` 電影、`game` 遊戲、`book` 漫畫／輕小說、`event` 展覽活動（含快閃店、聯名咖啡廳）、`concert` 演唱會（動畫歌曲、聲優、虛擬歌手、遊戲音樂會，含 Live Viewing）、`goods` 周邊／一番賞 |
 | `title` | ✔ | 名稱（繁體中文；沒有中文名稱用原名） |
 | `region` | | `tw`（預設）或 `jp` |
 | `starts_on` | | 上映／發售／開始日期 `YYYY-MM-DD`。日期還不確定就給 `null`，並寫 `date_note` |
 | `ends_on` | | 活動結束日，單日項目不用給 |
+| `sale_on` | | 售票／開放預購日期 `YYYY-MM-DD`（演唱會、活動門票、限量預購）。還不確定就不要給 |
+| `sale_note` | | 售票補充（100 字內），例如 `"12:00 拓元售票"`、`"會員預購"` |
 | `date_note` | | 日期補充，例如 `"2027 年春"`、`"日期未定"`、`"預購至 1/10"` |
 | `status` | | `scheduled`（預設）、`delayed` 延期、`cancelled` 取消 |
-| `location` | | 地點（活動），例如 `"華山 1914 文創園區"` |
+| `location` | | 地點（活動、演唱會），例如 `"華山 1914 文創園區"` |
 | `platforms` | | 平台（遊戲），例如 `["PS5", "Switch 2", "PC"]` |
 | `related` | | 相關的動畫或作品名稱，寫法跟動畫匯入的 `title` 一樣，網站會用它標出「你追蹤的動畫」 |
 | `summary` | | 一兩句說明（中文版、限定特典、需預約等） |
@@ -189,6 +191,7 @@ curl -X POST https://<網站>/api/ingest -H "X-API-Key: <key>" -H "Content-Type:
 - 有 `ends_on` 的（活動）：結束日過了就移到「過去」。
 - 沒有 `ends_on` 的（上映、發售、出版）：發售日之後 7 天內放在「最近 7 天發售・上映」，之後移到「過去」。電影不用另外給下檔日。
 - `starts_on` 為 `null` 的放在「日期未定」。
+- 有 `sale_on` 而且還沒到的項目，會在列表出現兩次：售票日一次（標「開賣」）、活動日期一次。追蹤的使用者在開賣前一天也會收到提醒。
 - 結束超過一年的項目會從資料庫刪除。
 
 ---
@@ -213,8 +216,8 @@ curl -X POST https://<網站>/api/ingest -H "X-API-Key: <key>" -H "Content-Type:
 > 每天整理一次「ACG 新品與活動」，輸出 UTF-8 JSON 檔到 `C:\Users\hp\Desktop\DailyWebsite\inbox\acg_<今天 YYYY-MM-DD>.json`，格式見 `C:\Users\hp\Desktop\DailyWebsite\docs\INGEST_SPEC.md` 第四節。
 >
 > **收錄範圍**（今天起 90 天內，重大作品可以更遠）
-> - 台灣：動畫電影在台上映、遊戲發售（含中文版）、台灣代理的漫畫／輕小說新刊、展覽活動（FF、台北國際動漫節、台北國際電玩展、快閃店、聯名咖啡廳、Live Viewing）、周邊與一番賞
-> - 日本：只收重要的，例如大型作品的劇場版上映、知名系列新作遊戲發售、Jump Festa / AnimeJapan / Comiket 等大型活動、熱門作品新刊
+> - 台灣：動畫電影在台上映、遊戲發售（含中文版）、台灣代理的漫畫／輕小說新刊、展覽活動（FF、台北國際動漫節、台北國際電玩展、快閃店、聯名咖啡廳）、演唱會（動畫歌手、聲優、虛擬歌手來台演出、遊戲音樂會、Live Viewing）、周邊與一番賞
+> - 日本：只收重要的，例如大型作品的劇場版上映、知名系列新作遊戲發售、Jump Festa / AnimeJapan / Comiket 等大型活動、Animelo Summer Live 等大型演唱會、熱門作品新刊
 > - 跟當季熱門動畫有關的項目優先
 >
 > **步驟**
@@ -226,7 +229,7 @@ curl -X POST https://<網站>/api/ingest -H "X-API-Key: <key>" -H "Content-Type:
 > - `id`：已經送過的項目一定要沿用原本的 `id`。新項目用 `<kind>-<英文或拼音簡稱>-<tw|jp>`，只用小寫英數字和 `-`，例如 `movie-chainsawman-reze-tw`。
 > - 日期一定要有來源可以查證，**不要猜**。只知道大概時間就 `starts_on: null`，寫在 `date_note`（例如 `"2027 年春"`）。台灣的項目寫台灣的日期，不要寫日本的日期。
 > - 延期：改 `starts_on`，並加 `"status": "delayed"`。取消：`"status": "cancelled"`。
-> - 展覽活動要給 `starts_on`、`ends_on`、`location`；遊戲要給 `platforms`，有中文版就在 `summary` 註明。
+> - 展覽活動要給 `starts_on`、`ends_on`、`location`；演唱會要給 `starts_on`、`location`（多天場次加 `ends_on`）；有公布售票或預購日期就給 `sale_on`，時間和售票平台寫在 `sale_note`（有多階段預購時給最近一個還沒到的日期，過了再更新成下一個）；遊戲要給 `platforms`，有中文版就在 `summary` 註明。
 > - `related` 寫相關動畫的名稱，寫法跟動畫匯入檔的 `title` 一樣（官方繁體中文名稱，季數寫成「第二季」）。
 > - `title`、`summary` 用繁體中文，`summary` 一兩句就好。
 > - 宣傳圖 `image_url`：新項目和 `has_image` 為 `false` 的項目，請找官方宣傳圖（主視覺、海報、遊戲 key art、書封），優先用官方網站、官方社群、出版社或片商頁面上的圖。網址必須是 `https://` 開頭、直接指向 jpg / png / webp / gif / avif 圖片檔（不是網頁、不是 svg）。不要用短網址、圖床轉貼、搜尋引擎快取或來路不明的網站。找不到合適的就填 `null`。已經有圖的項目不用再送 `image_url`。

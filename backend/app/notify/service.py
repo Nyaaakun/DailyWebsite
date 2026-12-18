@@ -102,7 +102,7 @@ def compose_news(session: Session, user: User, day: Date, category: str) -> dict
 
 def compose_acg(session: Session, user: User, day: Date) -> dict | None:
     """Reminder for tracked ACG items that start or end tomorrow. None if there is nothing."""
-    from app.modules.acg.service import KIND_LABELS, reminders
+    from app.modules.acg.service import KIND_LABELS, START_WORDS, reminders
 
     items = reminders(session, user.id, day)
     if not items:
@@ -113,12 +113,15 @@ def compose_acg(session: Session, user: User, day: Date) -> dict | None:
     lines = [heading, when, ""]
     blocks = []
     for item, label in items:
+        selling = label == "明天開賣"
         meta = "｜".join(x for x in (
             KIND_LABELS.get(item.kind, ""),
+            item.sale_note if selling else "",
+            f"{START_WORDS.get(item.kind, '開始')} {item.starts_on.isoformat()}" if selling and item.starts_on else "",
             "日本" if item.region == "jp" else "",
             item.location,
             " / ".join(item.platforms or []),
-            f"到 {item.ends_on.isoformat()}" if item.ends_on and item.ends_on != item.starts_on else "",
+            f"到 {item.ends_on.isoformat()}" if not selling and item.ends_on and item.ends_on != item.starts_on else "",
         ) if x)
         lines += [f"■ {label}：{item.title}", f"  {meta}"] + ([f"  {item.url}"] if item.url else []) + [""]
         blocks.append(render.acg_item(label, item.title, meta, item.url))

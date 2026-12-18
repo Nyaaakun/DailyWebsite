@@ -5,7 +5,7 @@ from pydantic import BaseModel, Field, field_validator, model_validator
 
 from app.urls import HttpsUrl, check_image_url
 
-Kind = Literal["movie", "game", "book", "event", "goods"]
+Kind = Literal["movie", "game", "book", "event", "concert", "goods"]
 Region = Literal["tw", "jp"]
 Status = Literal["scheduled", "delayed", "cancelled"]
 
@@ -22,6 +22,8 @@ class AcgItemIn(BaseModel):
     region: Region | None = "tw"
     starts_on: Date | None = None
     ends_on: Date | None = None
+    sale_on: Date | None = None
+    sale_note: str | None = Field(default="", max_length=100)
     date_note: str | None = ""
     status: Status | None = "scheduled"
     location: str | None = ""
@@ -66,6 +68,8 @@ class AcgItemOut(BaseModel):
     title: str
     starts_on: Date | None
     ends_on: Date | None
+    sale_on: Date | None
+    sale_note: str
     date_note: str
     status: str
     location: str

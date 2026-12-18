@@ -5,7 +5,7 @@ from sqlmodel import Field, SQLModel
 
 from app.auth.models import utcnow
 
-KINDS = ("movie", "game", "book", "event", "goods")
+KINDS = ("movie", "game", "book", "event", "concert", "goods")
 REGIONS = ("tw", "jp")
 STATUSES = ("scheduled", "delayed", "cancelled")
 
@@ -20,6 +20,8 @@ class AcgItem(SQLModel, table=True):
     title: str
     starts_on: Date | None = Field(default=None, index=True)
     ends_on: Date | None = None
+    sale_on: Date | None = None  # ticket / pre-order sale date
+    sale_note: str = ""
     date_note: str = ""
     status: str = "scheduled"
     location: str = ""
