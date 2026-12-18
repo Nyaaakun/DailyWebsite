@@ -107,6 +107,15 @@ function meta(i: AcgItem) {
 // Images that failed to load are hidden instead of showing a broken icon.
 const broken = reactive(new Set<number>())
 
+// Shown next to every link so the destination is visible before clicking.
+function host(url: string) {
+  try {
+    return new URL(url).hostname.replace(/^www\./, '')
+  } catch {
+    return url
+  }
+}
+
 const busy = ref<number | null>(null)
 const trackError = ref<string | null>(null)
 async function toggleTrack(i: AcgItem) {
@@ -207,9 +216,10 @@ const bell = 'M6 16V11a6 6 0 0 1 12 0v5l2 2H4l2-2ZM10 20a2 2 0 0 0 4 0'
               <span v-if="i.related_tracked" class="rounded-full bg-accent-soft px-2 py-0.5 text-accent">你追蹤的動畫</span>
             </div>
             <h3 class="mt-1.5 text-[16px] font-semibold leading-snug" :class="i.status === 'cancelled' && 'line-through'">
-              <a v-if="i.url" :href="i.url" target="_blank" rel="noopener" class="hover:text-accent">{{ i.title }}</a>
+              <a v-if="i.url" :href="i.url" target="_blank" rel="noopener noreferrer" class="hover:text-accent">{{ i.title }}</a>
               <template v-else>{{ i.title }}</template>
             </h3>
+            <p v-if="i.url" class="mt-0.5 text-xs text-muted">官網：{{ host(i.url) }}</p>
             <p v-if="meta(i)" class="mt-1 text-sm text-muted">{{ meta(i) }}</p>
             <img
               v-if="i.image_url && !broken.has(i.id)"
@@ -226,9 +236,9 @@ const bell = 'M6 16V11a6 6 0 0 1 12 0v5l2 2H4l2-2ZM10 20a2 2 0 0 0 4 0'
               來源：<template v-for="(s, j) in i.sources" :key="s.url"><span v-if="j">、</span><a
                 :href="s.url"
                 target="_blank"
-                rel="noopener"
+                rel="noopener noreferrer"
                 class="underline-offset-4 hover:text-accent hover:underline"
-              >{{ s.name }}</a></template>
+              >{{ s.name }}</a>（{{ host(s.url) }}）</template>
             </p>
           </div>
 

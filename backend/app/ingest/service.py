@@ -3,6 +3,7 @@ import logging
 from pydantic import ValidationError
 from sqlmodel import Session
 
+from app import safebrowsing
 from app.db import engine
 from app.ingest.models import IngestLog
 from app.modules.acg.schemas import AcgIngest
@@ -38,6 +39,7 @@ def ingest_payload(data: dict, source: str) -> IngestLog:
             payload = schema.model_validate(data)
         except ValidationError as e:
             raise IngestError(e.json(include_url=False)) from e
+        safebrowsing.scrub_payload(payload, kind)
         with Session(engine) as session:
             entry.count = handler(session, payload)
         entry.status = "ok"

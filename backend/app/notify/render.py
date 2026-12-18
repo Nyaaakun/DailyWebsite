@@ -62,8 +62,11 @@ def anime_item(title: str, episode: str, platforms: list[tuple[str, str | None]]
 
 
 def acg_item(when: str, title: str, meta: str, url: str | None) -> str:
+    from urllib.parse import urlsplit
+
+    domain = f'<div style="font-size:12px;color:{MUTED}">官網：{e(urlsplit(url).hostname or "")}</div>' if url else ""
     return f"""<div style="border-top:1px solid #e5e7eb;padding:12px 0">
 <div style="font-size:14px;color:{ACCENT};font-weight:600">{e(when)}</div>
-<div style="font-weight:600">{link(url, title)}</div>
+<div style="font-weight:600">{link(url, title)}</div>{domain}
 <div style="font-size:14px;color:{MUTED}">{e(meta)}</div>
 </div>"""

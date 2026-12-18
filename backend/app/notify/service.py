@@ -123,10 +123,9 @@ def compose_acg(session: Session, user: User, day: Date) -> dict | None:
         lines += [f"■ {label}：{item.title}", f"  {meta}"] + ([f"  {item.url}"] if item.url else []) + [""]
         blocks.append(render.acg_item(label, item.title, meta, item.url))
     lines += _footer("/acg", "ACG")
-    html = render.page("ACG 提醒", f"{heading}｜{when}", '<div style="margin-top:16px">' + "".join(blocks) + "</div>",
+    html = render.page("ACG情報通知", f"{heading}｜{when}", '<div style="margin-top:16px">' + "".join(blocks) + "</div>",
                        _site("/acg"), "ACG")
-    return {"to": user.email, "subject": f"ACG 提醒 {tomorrow.isoformat()}：{items[0][0].title}"
-            + (f" 等 {len(items)} 項" if len(items) > 1 else ""), "text": "\n".join(lines), "html": html}
+    return {"to": user.email, "subject": f"ACG情報通知 {tomorrow.isoformat()}", "text": "\n".join(lines), "html": html}
 
 
 MESSAGES = {

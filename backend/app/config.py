@@ -33,6 +33,8 @@ class Settings(BaseSettings):
     session_days: int = 90
     apps_script_url: str = ""
     apps_script_secret: str = ""
+    # Google Safe Browsing key: imported ACG links listed as malicious are dropped.
+    safe_browsing_api_key: str = ""
     public_url: str = (
         f"https://{os.environ['VERCEL_PROJECT_PRODUCTION_URL']}" if os.environ.get("VERCEL_PROJECT_PRODUCTION_URL") else ""
     )

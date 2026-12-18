@@ -3,7 +3,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
-from app.urls import WebUrl, check_image_url
+from app.urls import HttpsUrl, check_image_url
 
 Kind = Literal["movie", "game", "book", "event", "goods"]
 Region = Literal["tw", "jp"]
@@ -12,7 +12,7 @@ Status = Literal["scheduled", "delayed", "cancelled"]
 
 class SourceIn(BaseModel):
     name: str = Field(min_length=1)
-    url: WebUrl
+    url: HttpsUrl
 
 
 class AcgItemIn(BaseModel):
@@ -28,7 +28,7 @@ class AcgItemIn(BaseModel):
     platforms: list[str] | None = []
     related: str | None = ""
     summary: str | None = ""
-    url: WebUrl | None = None
+    url: HttpsUrl | None = None
     image_url: str | None = None
     sources: list[SourceIn] | None = []
 

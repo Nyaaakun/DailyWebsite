@@ -230,5 +230,5 @@ curl -X POST https://<網站>/api/ingest -H "X-API-Key: <key>" -H "Content-Type:
 > - `related` 寫相關動畫的名稱，寫法跟動畫匯入檔的 `title` 一樣（官方繁體中文名稱，季數寫成「第二季」）。
 > - `title`、`summary` 用繁體中文，`summary` 一兩句就好。
 > - 宣傳圖 `image_url`：新項目和 `has_image` 為 `false` 的項目，請找官方宣傳圖（主視覺、海報、遊戲 key art、書封），優先用官方網站、官方社群、出版社或片商頁面上的圖。網址必須是 `https://` 開頭、直接指向 jpg / png / webp / gif / avif 圖片檔（不是網頁、不是 svg）。不要用短網址、圖床轉貼、搜尋引擎快取或來路不明的網站。找不到合適的就填 `null`。已經有圖的項目不用再送 `image_url`。
-> - 每個項目至少一個 `sources`；所有網址都要是 `http://` 或 `https://` 開頭的完整網址，沒有就填 `null`。
+> - 每個項目至少一個 `sources`；所有網址都用 `https://` 開頭的完整網址（`http://` 會被自動改成 `https://`），只用官方或知名媒體的網址，不要用短網址或轉址連結，沒有就填 `null`。
 > - 只輸出純 JSON，不要加註解或 Markdown。

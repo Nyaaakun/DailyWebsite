@@ -14,6 +14,18 @@ def _check_web_url(v: str) -> str:
 
 WebUrl = Annotated[str, AfterValidator(_check_web_url)]
 
+
+def _to_https(v: str) -> str:
+    """Accept http/https, store as https (plain http links are upgraded)."""
+    v = _check_web_url(v)
+    parts = urlsplit(v)
+    if parts.username or parts.password:
+        raise ValueError("URL must not contain a username or password")
+    return "https" + v[len(parts.scheme):] if parts.scheme.lower() == "http" else v
+
+
+HttpsUrl = Annotated[str, AfterValidator(_to_https)]
+
 IMAGE_EXTS_BLOCKED = (".svg", ".svgz", ".html", ".htm", ".js", ".exe", ".zip")
 
 

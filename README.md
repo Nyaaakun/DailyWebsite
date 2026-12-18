@@ -42,6 +42,7 @@ cd frontend; npm run dev
 - Vercel 環境變數：`DATABASE_URL`（Postgres，建議用 pooled 連線字串）、`INGEST_API_KEY`（必填，否則匯入 API 一律拒絕）
 - Google 登入用的環境變數：`GOOGLE_CLIENT_ID`、`GOOGLE_CLIENT_SECRET`。允許登入的名單存在資料庫（`allowed_email` 表），由管理者在網站的管理頁維護
 - 資料用 `POST https://<網站>/api/ingest` 加 `X-API-Key` 匯入，本機 inbox 排程也是走這個 API
+- 選填 `SAFE_BROWSING_API_KEY`：每次匯入（新聞、動畫、ACG）都用 Google Safe Browsing 檢查資料裡的所有網址（來源、官網、播放平台、圖片），惡意連結會被移除並寄 warning 警報（Cloud Console 啟用 Safe Browsing API，金鑰限制只能用這個 API）
 - 資料庫只有 Vercel 會連：本機的 `backend/.env` 不放 `DATABASE_URL`（沒設時本機開發用 `backend/data/app.db` 的 SQLite）
 
 ## Google 登入
@@ -94,6 +95,7 @@ alerts.warning("Apps Script 回應變慢")  # 不影響運作的例外
 | error | 每天 10:00（台灣）還沒有當天的新聞或動畫匯入（Vercel Cron 呼叫 `/api/monitor/daily-check`，需設定 `CRON_SECRET`） |
 | warning | Google 登入設定缺漏或驗證失敗、未授權帳號嘗試登入 |
 | warning | 匯入時有動畫因日期較舊被略過 |
+| warning | 匯入時被 Google Safe Browsing 判定為惡意的連結（已移除）；Safe Browsing 暫時無法使用（照常匯入） |
 | warning | 解除維護模式 |
 
 本機排程的問題透過網站的 `POST /api/alerts/report`（`X-API-Key`，只能送 error / warning）回報；本機連不上網站時改由每天的 daily-check 發現。

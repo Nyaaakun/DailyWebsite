@@ -13,7 +13,7 @@ const error = ref<string | null>(null)
 api.subscriptions().then((s) => (state.value = s)).catch(() => null)
 
 const on = computed(() => !!state.value?.[props.kind])
-const what = computed(() => ({ news: '每日新聞', anime: '追番提醒', acg: 'ACG 提醒' })[props.kind])
+const what = computed(() => ({ news: '每日新聞', anime: '追番提醒', acg: 'ACG情報通知' })[props.kind])
 const hint = computed(() => {
   const when = { news: '每天新聞匯入後', anime: '每天動畫匯入後', acg: '你追蹤的項目開始或結束的前一天' }[props.kind]
   return on.value ? `${when}會寄${what.value}到你的信箱。按一下取消訂閱。` : `${when}把${what.value}寄到你的信箱。`
