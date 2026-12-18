@@ -5,6 +5,8 @@ from sqlmodel import Session
 
 from app.db import engine
 from app.ingest.models import IngestLog
+from app.modules.acg.schemas import AcgIngest
+from app.modules.acg.service import ingest_acg
 from app.modules.anime.schemas import AnimeIngest
 from app.modules.anime.service import ingest_anime
 from app.modules.news.schemas import NewsIngest
@@ -15,6 +17,7 @@ log = logging.getLogger("ingest")
 HANDLERS = {
     "news": (NewsIngest, ingest_news),
     "anime": (AnimeIngest, ingest_anime),
+    "acg": (AcgIngest, ingest_acg),
 }
 
 

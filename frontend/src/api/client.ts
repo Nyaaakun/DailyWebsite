@@ -1,6 +1,6 @@
 import { forgetUser } from '../composables/useAuth'
 import { router } from '../router'
-import type { AccessRequest, AlertLevel, AllowedEmail, Maintenance, AnimeDetail, Subscriptions, SubscriptionKind, AnimeSearchItem, Article, NewsPage, Schedule, Slide, Tracked } from './types'
+import type { AccessRequest, AcgItem, AcgList, AlertLevel, AllowedEmail, Maintenance, AnimeDetail, Subscriptions, SubscriptionKind, AnimeSearchItem, Article, NewsPage, Schedule, Slide, Tracked } from './types'
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(path, {
@@ -42,6 +42,9 @@ export const api = {
       method: 'PATCH',
       body: JSON.stringify({ is_tracked: isTracked }),
     }),
+  acg: (past = false) => request<AcgList>(`/api/acg${past ? '?past=true' : ''}`),
+  trackAcg: (id: number, isTracked: boolean) =>
+    request<AcgItem>(`/api/acg/${id}/track`, { method: 'PUT', body: JSON.stringify({ is_tracked: isTracked }) }),
   subscriptions: () => request<Subscriptions>('/api/subscriptions'),
   setSubscription: (kind: SubscriptionKind, subscribed: boolean) =>
     request<Subscriptions>(`/api/subscriptions/${kind}`, { method: 'PUT', body: JSON.stringify({ subscribed }) }),

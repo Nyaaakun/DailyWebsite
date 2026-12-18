@@ -6,7 +6,7 @@ import StateMessage from '../components/StateMessage.vue'
 import { user } from '../composables/useAuth'
 import { useFetch } from '../composables/useFetch'
 
-const SUBSCRIPTION_LABELS = { news: '新聞', anime: '動畫' } as const
+const SUBSCRIPTION_LABELS = { news: '新聞', anime: '動畫', acg: 'ACG' } as const
 
 const { data, loading, error } = useFetch(api.allowedEmails)
 

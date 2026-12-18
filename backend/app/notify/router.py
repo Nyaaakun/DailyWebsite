@@ -15,6 +15,7 @@ router = APIRouter(prefix="/api", tags=["notify"])
 class SubscriptionsOut(BaseModel):
     news: bool
     anime: bool
+    acg: bool
 
 
 class SubscribeIn(BaseModel):
@@ -23,7 +24,7 @@ class SubscribeIn(BaseModel):
 
 def _state(session: Session, user: User) -> SubscriptionsOut:
     kinds = set(session.exec(select(Subscription.kind).where(Subscription.user_id == user.id)).all())
-    return SubscriptionsOut(news="news" in kinds, anime="anime" in kinds)
+    return SubscriptionsOut(news="news" in kinds, anime="anime" in kinds, acg="acg" in kinds)
 
 
 @router.get("/subscriptions", response_model=SubscriptionsOut)

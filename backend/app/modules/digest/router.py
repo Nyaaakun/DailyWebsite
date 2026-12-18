@@ -7,8 +7,10 @@ from sqlmodel import Session
 from app.auth.deps import current_user
 from app.auth.models import User
 from app.db import get_session
+from app.modules.acg import service as acg_service
 from app.modules.anime import service as anime_service
 from app.modules.news import service as news_service
+from app.tz import today_tw
 
 router = APIRouter(prefix="/api/digest", tags=["digest"])
 
@@ -57,6 +59,19 @@ def today(user: User = Depends(current_user), session: Session = Depends(get_ses
                 lines=[a.title for a in updated[:5]],
                 image_url=None,
                 link="/anime",
+            )
+        )
+
+    week = acg_service.this_week(session, user.id)
+    if week:
+        slides.append(
+            Slide(
+                feature="acg",
+                date=today_tw(),
+                heading=f"本週 ACG · {len(week)} 項",
+                lines=[f"{acg_service.KIND_LABELS.get(i.kind, '')}｜{i.title}" for i in week[:5]],
+                image_url=next((i.image_url for i in week if i.image_url), None),
+                link="/acg",
             )
         )
 

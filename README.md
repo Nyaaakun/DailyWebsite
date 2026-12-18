@@ -56,7 +56,7 @@ cd frontend; npm run dev
 
 ## Email 訂閱通知
 
-新聞頁和動畫頁有「訂閱 email」按鈕。資料匯入後，Vercel 會替訂閱者準備最新一天的新聞信（國際、科技各一封）；動畫只列訂閱者自己追蹤、而且當天有更新的作品，都沒有更新就寄一封「今日無更新」。每人每天每種最多一封，不會重複。信件由 Google Apps Script 在你的 Gmail 建立成草稿，再由你自己的寄信程式寄出。信件同時有 HTML 排版版本和純文字版本，收件端會自動選擇。
+新聞頁和動畫頁有「訂閱 email」按鈕。資料匯入後，Vercel 會替訂閱者準備最新一天的新聞信（國際、科技各一封）；動畫只列訂閱者自己追蹤、而且當天有更新的作品，都沒有更新就寄一封「今日無更新」。每人每天每種最多一封，不會重複。ACG 頁的訂閱是個人提醒：使用者追蹤的項目在開始（或多天活動的最後一天）前一天寄一封，由匯入後和每天 10:00 的 daily-check 檢查。信件由 Google Apps Script 在你的 Gmail 建立成草稿，再由你自己的寄信程式寄出。信件同時有 HTML 排版版本和純文字版本，收件端會自動選擇。
 
 1. 在 Gmail 帳號建立 Apps Script，貼上 `docs/notify_apps_script.gs`；在「專案設定」勾選顯示 `appsscript.json`，內容換成 `docs/notify_appsscript.json`（只要求 `gmail.compose` 權限：能建立草稿，不能讀取或刪除信件）
 2. 指令碼屬性：`NOTIFY_SECRET`（必填，一串亂碼）、`SENDER_NAME`（選填，寄件人顯示名稱；不設就用 Gmail 帳號本身的名稱）、`ALERT_TO`（選填，問題警報的收件人；不設就寄給 Apps Script 所屬的 Gmail 帳號）
@@ -116,7 +116,9 @@ alerts.warning("Apps Script 回應變慢")  # 不影響運作的例外
 - 匯入成功 → 移到 `processed\`；格式錯誤（422）→ 移到 `failed\`
 - 網路不通、伺服器錯誤、維護模式、金鑰錯誤 → 檔案留在 `inbox\`，下一次排程再試
 - 寄信失敗時，之後的排程會呼叫 `POST /api/notify/run` 重試，最多 6 次
-- inbox 沒檔案時不會連網站
+- `processed\` 超過 30 天、`failed\` 超過 90 天的檔案自動刪除
+- 維護 `inbox\state\acg_items.json`（網站上目前的 ACG 項目，給 Claude Schedule 沿用 id），匯入 ACG 後更新、每天至少一次
+- inbox 沒檔案而且 ACG 狀態檔還新時不會連網站
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\install_import_task.ps1            # 安裝：每 5 分鐘執行一次
@@ -134,7 +136,7 @@ backend/app/
   auth/                Google 登入、session、每個人的追蹤與評分
   notify/              email 訂閱與通知
   ingest/              匯入：POST API + 匯入紀錄
-  modules/news|anime|digest/
+  modules/news|anime|acg|digest/
 frontend/src/
   features.ts          功能註冊表（header / 手機導覽 / 跑馬燈標籤）
   pages/  components/  api/  styles/theme.css

@@ -80,7 +80,7 @@ const leaf = {
         <RouterLink
           :to="s.link"
           class="inline-flex rounded-full bg-accent-soft px-4 py-1.5 text-sm font-medium text-accent hover:bg-accent hover:text-on-accent"
-        >{{ s.feature === 'news' ? '從第一則開始讀' : '打開週期表' }}</RouterLink>
+        >{{ s.feature === 'news' ? '從第一則開始讀' : s.feature === 'acg' ? '看全部 ACG 新品與活動' : '打開週期表' }}</RouterLink>
       </section>
     </div>
   </div>

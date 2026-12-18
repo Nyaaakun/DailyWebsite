@@ -36,6 +36,13 @@ def ingest(data: dict = Body(...), x_ingest_source: str | None = Header(default=
     return {"status": "ok", "type": entry.type, "count": entry.count, "notify": safe_run()}
 
 
+@router.get("/acg-items", dependencies=[Depends(check_key)])
+def acg_items(session: Session = Depends(get_session)):
+    from app.modules.acg.service import known
+
+    return {"items": known(session)}
+
+
 @router.get("/logs", response_model=list[IngestLog], dependencies=[Depends(check_key)])
 def logs(limit: int = 50, session: Session = Depends(get_session)):
     return session.exec(select(IngestLog).order_by(IngestLog.id.desc()).limit(limit)).all()

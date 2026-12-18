@@ -7,6 +7,9 @@ each file and then prepares the subscriber emails.
   ok (200)            -> moved to inbox/processed/
   invalid file (422)  -> moved to inbox/failed/
   anything else       -> left in inbox/ and retried on the next run
+
+It also keeps inbox/state/acg_items.json (the site's current ACG items, so Claude
+Schedule can reuse their ids) and deletes old files from processed/ and failed/.
 """
 import json
 import logging
@@ -27,17 +30,19 @@ log = logging.getLogger("import_inbox")
 MAX_BYTES = 4 * 1024 * 1024  # Vercel rejects request bodies over 4.5 MB
 MAX_NOTIFY_ATTEMPTS = 6
 TIMEOUT = 120
+STATE_MAX_AGE = 20 * 3600  # refresh acg_items.json at least this often
+KEEP_DAYS = {"processed": 30, "failed": 90}
 
 
 class Stop(Exception):
     """Problem that affects every file (config, network, maintenance): stop this run."""
 
 
-def post(path: str, body: bytes | None = None, source: str = "") -> tuple[int, dict]:
+def post(path: str, body: bytes | None = None, source: str = "", method: str = "POST") -> tuple[int, dict]:
     req = urllib.request.Request(
         f"{settings.public_url}{path}",
         data=body,
-        method="POST",
+        method=method,
         headers={"X-API-Key": settings.ingest_api_key, "Content-Type": "application/json; charset=utf-8"},
     )
     if source:
@@ -129,13 +134,44 @@ def retry_notify(pending: Path) -> None:
     pending.unlink(missing_ok=True)
 
 
+def state_file() -> Path:
+    return settings.inbox_dir / "state" / "acg_items.json"
+
+
+def state_stale() -> bool:
+    f = state_file()
+    return not f.exists() or time.time() - f.stat().st_mtime > STATE_MAX_AGE
+
+
+def refresh_state() -> None:
+    status, body = post("/api/ingest/acg-items", method="GET")
+    check_status(status, body)
+    f = state_file()
+    f.parent.mkdir(parents=True, exist_ok=True)
+    data = {"updated_at": datetime.now().isoformat(timespec="seconds"), "items": body.get("items", [])}
+    tmp = f.with_suffix(".tmp")
+    tmp.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
+    tmp.replace(f)
+    log.info("ACG state refreshed (%d items)", len(data["items"]))
+
+
+def prune() -> None:
+    for folder, days in KEEP_DAYS.items():
+        for f in (settings.inbox_dir / folder).glob("*.json"):
+            try:
+                if time.time() - f.stat().st_mtime > days * 86400:
+                    f.unlink()
+            except OSError:
+                pass
+
+
 def main() -> int:
     inbox = settings.inbox_dir
     inbox.mkdir(parents=True, exist_ok=True)
     pending = inbox / ".notify_pending"
     # Skip files modified in the last 3 s: they may still be being written.
     files = [p for p in sorted(inbox.glob("*.json")) if time.time() - p.stat().st_mtime >= 3]
-    if not files and not pending.exists():
+    if not files and not pending.exists() and not state_stale():
         return 0
 
     logging.basicConfig(
@@ -148,12 +184,17 @@ def main() -> int:
         log.error("PUBLIC_URL or INGEST_API_KEY missing in backend/.env; nothing uploaded")
         return 1
 
+    prune()
     try:
+        acg = False
         for path in files:
+            acg = acg or path.name.lower().startswith("acg")
             if upload(path):
                 pending.write_text("0")
         if pending.exists():
             retry_notify(pending)
+        if acg or state_stale():
+            refresh_state()
     except Stop as e:
         log.error("Stopped: %s", e)
         return 1

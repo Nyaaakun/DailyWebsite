@@ -17,7 +17,8 @@ C:\Users\hp\Desktop\DailyWebsite\inbox\
 
 - 檔名建議：`news_2026-09-30.json`、`anime_2026-09-29.json`（檔名只要以 `.json` 結尾即可，內容才是判斷依據）
 - 編碼：**UTF-8**
-- Windows 工作排程「DailyWebsite Inbox Import」每 5 分鐘檢查一次，把檔案上傳到網站的匯入 API（方式 B）。匯入成功 → 移到 `inbox\processed\`；格式錯誤 → 移到 `inbox\failed\`；網站連不上或維護中 → 留在 inbox，下次排程再試
+- Windows 工作排程「DailyWebsite Inbox Import」每 5 分鐘檢查一次，把檔案上傳到網站的匯入 API（方式 B）。匯入成功 → 移到 `inbox\processed\`；格式錯誤 → 移到 `inbox\failed\`；網站連不上或維護中 → 留在 inbox，下次排程再試。`processed\` 超過 30 天、`failed\` 超過 90 天的檔案會自動刪除
+- 排程也會維護 `inbox\state\acg_items.json`：網站上目前所有 ACG 項目（未結束、日期未定、最近 7 天發售）的 `id`、名稱、日期、狀態、是否已有圖片。每次匯入 ACG 後會更新，每天至少更新一次
 - 電腦關機時放進來的檔案，開機後下一次排程會自動補匯入
 - （選用）若擔心檔案寫到一半被讀取，可以先寫成 `xxx.json.tmp`，寫完再改名為 `xxx.json`
 
@@ -127,7 +128,72 @@ curl -X POST https://<網站>/api/ingest -H "X-API-Key: <key>" -H "Content-Type:
 
 ---
 
-## 四、可直接貼給 Schedule 的指示範本
+## 四、ACG 新品與活動格式（type = "acg"）
+
+每天一個檔案，內容是「**新出現或有變動的項目**」，不用每次重送全部。沒有變動的日子可以不產生檔案。
+
+```json
+{
+  "type": "acg",
+  "date": "2026-12-18",
+  "items": [
+    {
+      "id": "movie-frieren-movie-tw",
+      "kind": "movie",
+      "region": "tw",
+      "title": "劇場版 葬送的芙莉蓮",
+      "starts_on": "2027-01-22",
+      "ends_on": null,
+      "date_note": "",
+      "status": "scheduled",
+      "location": "",
+      "platforms": [],
+      "related": "葬送的芙莉蓮",
+      "summary": "一兩句說明",
+      "url": "https://官方網站",
+      "image_url": null,
+      "sources": [{ "name": "木棉花", "url": "https://..." }]
+    }
+  ]
+}
+```
+
+| 欄位 | 必填 | 說明 |
+|---|---|---|
+| `type` | ✔ | 固定 `"acg"` |
+| `date` | ✔ | 產生資料的日期（`YYYY-MM-DD`），只做紀錄 |
+| `items` | ✔ | 項目陣列（上限 500） |
+| `id` | ✔ | **固定識別碼**，覆蓋用的 key，不能有空白。格式 `<kind>-<英文或拼音簡稱>-<tw/jp>`，例如 `game-mhwilds-dlc2-jp`。**同一個項目之後每次都要用同一個 id，延期也不能改** |
+| `kind` | ✔ | `movie` 電影、`game` 遊戲、`book` 漫畫／輕小說、`event` 展覽活動（含快閃店、聯名咖啡廳）、`goods` 周邊／一番賞 |
+| `title` | ✔ | 名稱（繁體中文；沒有中文名稱用原名） |
+| `region` | | `tw`（預設）或 `jp` |
+| `starts_on` | | 上映／發售／開始日期 `YYYY-MM-DD`。日期還不確定就給 `null`，並寫 `date_note` |
+| `ends_on` | | 活動結束日，單日項目不用給 |
+| `date_note` | | 日期補充，例如 `"2027 年春"`、`"日期未定"`、`"預購至 1/10"` |
+| `status` | | `scheduled`（預設）、`delayed` 延期、`cancelled` 取消 |
+| `location` | | 地點（活動），例如 `"華山 1914 文創園區"` |
+| `platforms` | | 平台（遊戲），例如 `["PS5", "Switch 2", "PC"]` |
+| `related` | | 相關的動畫或作品名稱，寫法跟動畫匯入的 `title` 一樣，網站會用它標出「你追蹤的動畫」 |
+| `summary` | | 一兩句說明（中文版、限定特典、需預約等） |
+| `url` | | 官方網址 |
+| `image_url` | | 宣傳圖網址：必須是 `https://`、直接指向圖片檔（jpg / png / webp / gif / avif），不能是 svg 或網頁。不符合的話網站只會丟掉圖片，其他資料照常匯入 |
+| `sources` | | 來源 `[{"name","url"}]` |
+
+**覆蓋規則**：
+1. 以 `id` 比對，已存在就更新，不存在就新增。
+2. 已存在的項目只更新有提供的欄位，沒提供的保留舊值；要清空就送 `null`。
+3. 網站**不會自動刪除**項目：取消請送 `"status": "cancelled"`，延期請改 `starts_on` 並送 `"status": "delayed"`。
+4. 「追蹤」只能在網站上設定，匯入不會改動。
+
+**顯示規則**（網站自動處理）：
+- 有 `ends_on` 的（活動）：結束日過了就移到「過去」。
+- 沒有 `ends_on` 的（上映、發售、出版）：發售日之後 7 天內放在「最近 7 天發售・上映」，之後移到「過去」。電影不用另外給下檔日。
+- `starts_on` 為 `null` 的放在「日期未定」。
+- 結束超過一年的項目會從資料庫刪除。
+
+---
+
+## 五、可直接貼給 Schedule 的指示範本
 
 > 完成今日資料整理後，請輸出兩個 UTF-8 JSON 檔案到 `C:\Users\hp\Desktop\DailyWebsite\inbox\`：
 >
@@ -139,3 +205,30 @@ curl -X POST https://<網站>/api/ingest -H "X-API-Key: <key>" -H "Content-Type:
 > - 所有網址（`url`、`image_url`、`official_url`）都必須是 `http://` 或 `https://` 開頭的完整網址，沒有網址就填 `null`。
 > - 只輸出純 JSON，不要加註解或 Markdown。
 > - 格式範例見 `C:\Users\hp\Desktop\DailyWebsite\docs\examples\`。
+
+---
+
+## 六、ACG 新品與活動的 Schedule 指示範本
+
+> 每天整理一次「ACG 新品與活動」，輸出 UTF-8 JSON 檔到 `C:\Users\hp\Desktop\DailyWebsite\inbox\acg_<今天 YYYY-MM-DD>.json`，格式見 `C:\Users\hp\Desktop\DailyWebsite\docs\INGEST_SPEC.md` 第四節。
+>
+> **收錄範圍**（今天起 90 天內，重大作品可以更遠）
+> - 台灣：動畫電影在台上映、遊戲發售（含中文版）、台灣代理的漫畫／輕小說新刊、展覽活動（FF、台北國際動漫節、台北國際電玩展、快閃店、聯名咖啡廳、Live Viewing）、周邊與一番賞
+> - 日本：只收重要的，例如大型作品的劇場版上映、知名系列新作遊戲發售、Jump Festa / AnimeJapan / Comiket 等大型活動、熱門作品新刊
+> - 跟當季熱門動畫有關的項目優先
+>
+> **步驟**
+> 1. 先讀 `C:\Users\hp\Desktop\DailyWebsite\inbox\state\acg_items.json`，裡面是網站上目前所有項目的 `id`、名稱、日期、狀態和 `has_image`（是否已有宣傳圖）。檔案不存在就當作還沒有任何項目。
+> 2. 上網搜尋最新消息（官方網站、片商、出版社、遊戲公司、活動官網、巴哈姆特 GNN、4Gamers 等）。
+> 3. 只輸出**新的項目**，以及**跟之前送過的內容不一樣的項目**（日期改了、延期、取消、新增地點或平台等）。沒有任何新項目或變動時，不要產生檔案。
+>
+> **規則**
+> - `id`：已經送過的項目一定要沿用原本的 `id`。新項目用 `<kind>-<英文或拼音簡稱>-<tw|jp>`，只用小寫英數字和 `-`，例如 `movie-chainsawman-reze-tw`。
+> - 日期一定要有來源可以查證，**不要猜**。只知道大概時間就 `starts_on: null`，寫在 `date_note`（例如 `"2027 年春"`）。台灣的項目寫台灣的日期，不要寫日本的日期。
+> - 延期：改 `starts_on`，並加 `"status": "delayed"`。取消：`"status": "cancelled"`。
+> - 展覽活動要給 `starts_on`、`ends_on`、`location`；遊戲要給 `platforms`，有中文版就在 `summary` 註明。
+> - `related` 寫相關動畫的名稱，寫法跟動畫匯入檔的 `title` 一樣（官方繁體中文名稱，季數寫成「第二季」）。
+> - `title`、`summary` 用繁體中文，`summary` 一兩句就好。
+> - 宣傳圖 `image_url`：新項目和 `has_image` 為 `false` 的項目，請找官方宣傳圖（主視覺、海報、遊戲 key art、書封），優先用官方網站、官方社群、出版社或片商頁面上的圖。網址必須是 `https://` 開頭、直接指向 jpg / png / webp / gif / avif 圖片檔（不是網頁、不是 svg）。不要用短網址、圖床轉貼、搜尋引擎快取或來路不明的網站。找不到合適的就填 `null`。已經有圖的項目不用再送 `image_url`。
+> - 每個項目至少一個 `sources`；所有網址都要是 `http://` 或 `https://` 開頭的完整網址，沒有就填 `null`。
+> - 只輸出純 JSON，不要加註解或 Markdown。

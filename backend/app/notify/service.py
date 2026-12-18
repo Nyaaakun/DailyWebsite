@@ -100,6 +100,35 @@ def compose_news(session: Session, user: User, day: Date, category: str) -> dict
     return {"to": user.email, "subject": f"{label} {day.isoformat()}", "text": "\n".join(lines), "html": html}
 
 
+def compose_acg(session: Session, user: User, day: Date) -> dict | None:
+    """Reminder for tracked ACG items that start or end tomorrow. None if there is nothing."""
+    from app.modules.acg.service import KIND_LABELS, reminders
+
+    items = reminders(session, user.id, day)
+    if not items:
+        return None
+    tomorrow = day + timedelta(days=1)
+    when = f"{tomorrow.isoformat()}（{WEEKDAYS[tomorrow.weekday()]}）"
+    heading = f"明天有 {len(items)} 項你追蹤的 ACG 新品與活動"
+    lines = [heading, when, ""]
+    blocks = []
+    for item, label in items:
+        meta = "｜".join(x for x in (
+            KIND_LABELS.get(item.kind, ""),
+            "日本" if item.region == "jp" else "",
+            item.location,
+            " / ".join(item.platforms or []),
+            f"到 {item.ends_on.isoformat()}" if item.ends_on and item.ends_on != item.starts_on else "",
+        ) if x)
+        lines += [f"■ {label}：{item.title}", f"  {meta}"] + ([f"  {item.url}"] if item.url else []) + [""]
+        blocks.append(render.acg_item(label, item.title, meta, item.url))
+    lines += _footer("/acg", "ACG")
+    html = render.page("ACG 提醒", f"{heading}｜{when}", '<div style="margin-top:16px">' + "".join(blocks) + "</div>",
+                       _site("/acg"), "ACG")
+    return {"to": user.email, "subject": f"ACG 提醒 {tomorrow.isoformat()}：{items[0][0].title}"
+            + (f" 等 {len(items)} 項" if len(items) > 1 else ""), "text": "\n".join(lines), "html": html}
+
+
 MESSAGES = {
     "news": [
         ("news_international", lambda s, u, d: compose_news(s, u, d, "international")),
@@ -136,6 +165,16 @@ def run(session: Session) -> dict:
                 msg = build(session, user, day)
                 if msg:
                     pending.append((user, log_kind, day, msg))
+
+    # ACG reminders depend on today's date, not on the latest import.
+    today = today_tw()
+    for user in session.exec(
+        select(User).join(Subscription, Subscription.user_id == User.id).where(Subscription.kind == "acg")
+    ).all():
+        if is_allowed(session, user.email) and not session.get(NotificationLog, (user.id, "acg", today)):
+            msg = compose_acg(session, user, today)
+            if msg:
+                pending.append((user, "acg", today, msg))
 
     sent = failed = rejected = 0
     for i in range(0, len(pending), BATCH):

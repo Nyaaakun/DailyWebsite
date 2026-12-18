@@ -4,7 +4,7 @@ from sqlmodel import Field, SQLModel
 
 from app.auth.models import utcnow
 
-KINDS = ("news", "anime")
+KINDS = ("news", "anime", "acg")
 
 
 class Subscription(SQLModel, table=True):

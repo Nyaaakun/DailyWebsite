@@ -1,0 +1,88 @@
+from datetime import date as Date
+from typing import Literal
+
+from pydantic import BaseModel, Field, field_validator, model_validator
+
+from app.urls import WebUrl, check_image_url
+
+Kind = Literal["movie", "game", "book", "event", "goods"]
+Region = Literal["tw", "jp"]
+Status = Literal["scheduled", "delayed", "cancelled"]
+
+
+class SourceIn(BaseModel):
+    name: str = Field(min_length=1)
+    url: WebUrl
+
+
+class AcgItemIn(BaseModel):
+    id: str = Field(min_length=3, max_length=120, pattern=r"^\S+$")
+    kind: Kind
+    title: str = Field(min_length=1, max_length=200)
+    region: Region | None = "tw"
+    starts_on: Date | None = None
+    ends_on: Date | None = None
+    date_note: str | None = ""
+    status: Status | None = "scheduled"
+    location: str | None = ""
+    platforms: list[str] | None = []
+    related: str | None = ""
+    summary: str | None = ""
+    url: WebUrl | None = None
+    image_url: str | None = None
+    sources: list[SourceIn] | None = []
+
+    @field_validator("image_url")
+    @classmethod
+    def _image(cls, v: str | None) -> str | None:
+        # A bad image link only drops the image; it must not fail the whole file.
+        try:
+            return check_image_url(v) if v else None
+        except ValueError:
+            return None
+
+    @model_validator(mode="after")
+    def _dates(self):
+        if self.starts_on and self.ends_on and self.ends_on < self.starts_on:
+            raise ValueError("ends_on 不能早於 starts_on")
+        return self
+
+
+class AcgIngest(BaseModel):
+    type: str = "acg"
+    date: Date
+    items: list[AcgItemIn] = Field(max_length=500)
+
+
+class SourceOut(BaseModel):
+    name: str
+    url: str
+
+
+class AcgItemOut(BaseModel):
+    id: int
+    kind: str
+    region: str
+    title: str
+    starts_on: Date | None
+    ends_on: Date | None
+    date_note: str
+    status: str
+    location: str
+    platforms: list[str]
+    related: str
+    summary: str
+    url: str | None
+    image_url: str | None
+    sources: list[SourceOut]
+    is_tracked: bool
+    related_tracked: bool
+
+
+class AcgListOut(BaseModel):
+    today: Date
+    items: list[AcgItemOut]
+
+
+class TrackIn(BaseModel):
+    is_tracked: bool

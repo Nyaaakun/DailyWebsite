@@ -125,7 +125,34 @@ export interface AccessRequest {
   last_attempt_at: string
 }
 
-export type SubscriptionKind = 'news' | 'anime'
+export type SubscriptionKind = 'news' | 'anime' | 'acg'
+
+export type AcgKind = 'movie' | 'game' | 'book' | 'event' | 'goods'
+
+export interface AcgItem {
+  id: number
+  kind: AcgKind
+  region: 'tw' | 'jp'
+  title: string
+  starts_on: string | null
+  ends_on: string | null
+  date_note: string
+  status: 'scheduled' | 'delayed' | 'cancelled'
+  location: string
+  platforms: string[]
+  related: string
+  summary: string
+  url: string | null
+  image_url: string | null
+  sources: { name: string; url: string }[]
+  is_tracked: boolean
+  related_tracked: boolean
+}
+
+export interface AcgList {
+  today: string
+  items: AcgItem[]
+}
 export type Subscriptions = Record<SubscriptionKind, boolean>
 
 export type AlertLevel = 'critical' | 'error' | 'warning'

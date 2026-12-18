@@ -179,7 +179,17 @@ def daily_check(session: Session = Depends(get_session)):
                 "可能原因：電腦沒開或在睡眠、Windows 排程停了、Claude Schedule 沒產生檔案、"
                 "本機連不上網站或 INGEST_API_KEY 錯誤。請看 inbox\\import.log。",
             )
-    return {"date": today.isoformat(), "missing": missing}
+    # ACG reminders are date-based, not import-based: make sure they go out even on days without imports.
+    from app.modules.acg.service import cleanup
+    from app.notify import service as notify
+
+    try:
+        removed = cleanup(session)
+    except Exception:
+        alerts.error("清理過期 ACG 資料失敗")
+        removed = 0
+
+    return {"date": today.isoformat(), "missing": missing, "notify": notify.safe_run(), "acg_removed": removed}
 
 
 def install(app) -> None:

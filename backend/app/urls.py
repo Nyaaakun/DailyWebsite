@@ -13,3 +13,20 @@ def _check_web_url(v: str) -> str:
 
 
 WebUrl = Annotated[str, AfterValidator(_check_web_url)]
+
+IMAGE_EXTS_BLOCKED = (".svg", ".svgz", ".html", ".htm", ".js", ".exe", ".zip")
+
+
+def check_image_url(v: str) -> str:
+    v = _check_web_url(v)
+    parts = urlsplit(v)
+    if parts.scheme.lower() != "https":
+        raise ValueError("image must be an https:// URL")
+    if len(v) > 1000:
+        raise ValueError("image URL is too long")
+    if parts.path.lower().endswith(IMAGE_EXTS_BLOCKED):
+        raise ValueError("image must be a raster image (jpg / png / webp / gif / avif), not svg or other files")
+    return v
+
+
+ImageUrl = Annotated[str, AfterValidator(check_image_url)]
