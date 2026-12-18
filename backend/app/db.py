@@ -32,6 +32,7 @@ def init_db() -> None:
 
     SQLModel.metadata.create_all(engine)
     _add_missing_columns()
+    _fill_null_defaults("acg_item", {"sale_note": ""})
 
 
 def _add_missing_columns() -> None:
@@ -45,6 +46,17 @@ def _add_missing_columns() -> None:
                 if col.name not in existing:
                     col_type = col.type.compile(dialect=engine.dialect)
                     conn.execute(text(f'ALTER TABLE "{table.name}" ADD COLUMN "{col.name}" {col_type}'))
+                    # Existing rows get NULL; fill them with the model default so non-null fields stay valid.
+                    default = getattr(col.default, "arg", None)
+                    if isinstance(default, (str, int, float, bool)):
+                        conn.execute(text(f'UPDATE "{table.name}" SET "{col.name}" = :v'), {"v": default})
+
+
+def _fill_null_defaults(table: str, columns: dict) -> None:
+    """One-off repair for columns that were added before _add_missing_columns filled defaults."""
+    with engine.begin() as conn:
+        for name, value in columns.items():
+            conn.execute(text(f'UPDATE "{table}" SET "{name}" = :v WHERE "{name}" IS NULL'), {"v": value})
 
 
 def get_session():

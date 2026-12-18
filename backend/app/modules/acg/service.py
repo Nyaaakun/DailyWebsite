@@ -75,7 +75,7 @@ def tracked_ids(session: Session, user_id: int) -> set[int]:
 def to_out(item: AcgItem, tracked: set[int], anime_titles: list[str]) -> AcgItemOut:
     return AcgItemOut(
         id=item.id, kind=item.kind, region=item.region, title=item.title, starts_on=item.starts_on,
-        ends_on=item.ends_on, sale_on=item.sale_on, sale_note=item.sale_note, date_note=item.date_note, status=item.status, location=item.location,
+        ends_on=item.ends_on, sale_on=item.sale_on, sale_note=item.sale_note or "", date_note=item.date_note, status=item.status, location=item.location,
         platforms=item.platforms or [], related=item.related, summary=item.summary, url=item.url,
         image_url=item.image_url, sources=[SourceOut(**s) for s in item.sources or []],
         is_tracked=item.id in tracked, related_tracked=related_to(item, anime_titles),
