@@ -46,3 +46,14 @@ def acg_items(session: Session = Depends(get_session)):
 @router.get("/logs", response_model=list[IngestLog], dependencies=[Depends(check_key)])
 def logs(limit: int = 50, session: Session = Depends(get_session)):
     return session.exec(select(IngestLog).order_by(IngestLog.id.desc()).limit(limit)).all()
+
+
+@router.post("/scan-links", dependencies=[Depends(check_key)])
+def scan_links(remove: bool = False, session: Session = Depends(get_session)):
+    """Check every stored link with Google Safe Browsing. Reports only, unless remove=true."""
+    from app import safebrowsing
+
+    try:
+        return safebrowsing.scan_database(session, remove=remove)
+    except safebrowsing.Unavailable as e:
+        raise HTTPException(502, f"Safe Browsing unavailable: {e}") from None
