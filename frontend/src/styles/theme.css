@@ -1,5 +1,9 @@
 @import "tailwindcss";
 
+/* Tailwind v4 only applies hover: when the device reports a mouse (@media (hover: hover)); touch-screen laptops
+   can report none, which turned off every hover effect. Apply hover whenever the pointer is over the element. */
+@custom-variant hover (&:hover);
+
 :root {
   --bg: #eff1ec;
   --surface: #fbfcfa;
@@ -72,6 +76,8 @@
 html {
   background: var(--bg);
   color: var(--text);
+  /* Keep the scrollbar's space even when a dialog locks scrolling, so the page doesn't jump sideways. */
+  scrollbar-gutter: stable;
 }
 
 body {

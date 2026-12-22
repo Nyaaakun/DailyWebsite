@@ -104,81 +104,76 @@ function close() {
     <StateMessage v-if="!showTracked" :loading="loading && !data" :error="error" skeleton="grid" @retry="reload" />
 
     <template v-if="data && !showTracked">
-      <!-- Wide screens: the whole week on one sheet, one column per weekday. -->
-      <div class="hidden overflow-hidden rounded-lg bg-surface shadow-[0_1px_0_var(--border)] xl:grid xl:grid-cols-7 xl:divide-x xl:divide-line">
+      <!-- Wide screens: seven lanes, one per weekday; today's lane is tinted. -->
+      <div class="hidden gap-3 xl:grid xl:grid-cols-7">
         <section
           v-for="c in columns"
           :key="c.weekday"
-          class="min-h-72 min-w-0"
-          :class="c.weekday === data.today_weekday && 'bg-today-soft/40'"
+          class="min-w-0 rounded-xl p-2 pb-3"
+          :class="c.weekday === data.today_weekday ? 'bg-today-soft/60' : 'bg-surface-2/40'"
         >
-          <header
-            class="border-b-2 px-2 pt-3 pb-2 text-center"
-            :class="c.weekday === data.today_weekday ? 'border-today' : 'border-fg/80'"
-          >
-            <p class="font-serif text-lg font-black" :class="c.weekday === data.today_weekday && 'text-today'">
+          <header class="mb-2 px-1 pt-1 pb-2 text-center">
+            <p class="font-serif text-xl font-black" :class="c.weekday === data.today_weekday && 'text-today'">
               {{ WEEKDAYS[c.weekday] }}
             </p>
-            <p class="text-[11px] text-muted">
+            <p class="mt-0.5 text-[11px] text-muted">
               <template v-if="c.weekday === data.today_weekday">今天</template>
               <template v-else-if="c.latest_import_date">{{ formatShort(c.latest_import_date) }} 更新</template>
               <template v-else>&nbsp;</template>
             </p>
           </header>
-          <div class="px-2 pb-2">
+          <div class="space-y-2">
             <AnimeCard v-for="i in c.items" :key="i.id" :item="i" @open="open" />
             <p v-if="!c.items.length" class="py-6 text-center text-xs text-muted">沒有作品</p>
           </div>
         </section>
       </div>
 
-      <!-- Phones and tablets: pick a weekday, then one list. -->
+      <!-- Phones, tablets and laptops: pick a weekday, then that day's tiles. -->
       <div class="xl:hidden">
-        <div class="mb-3 grid grid-cols-7 gap-1" role="tablist" aria-label="星期">
+        <div class="mb-5 grid grid-cols-7 gap-1.5" role="tablist" aria-label="星期">
           <button
             v-for="c in columns"
             :key="c.weekday"
             type="button"
             role="tab"
             :aria-selected="selectedDay === c.weekday"
-            class="relative flex flex-col items-center rounded-t-md border-b-2 pt-1.5 pb-1 transition"
+            class="relative flex flex-col items-center rounded-lg py-2 shadow-[0_1px_0_var(--border)] transition"
             :class="selectedDay === c.weekday
-              ? (c.weekday === data.today_weekday ? 'border-today bg-surface text-today' : 'border-accent bg-surface text-accent')
-              : 'border-transparent text-muted hover:text-fg'"
+              ? (c.weekday === data.today_weekday ? 'bg-today text-white' : 'bg-accent text-on-accent')
+              : 'bg-surface text-fg hover:text-accent'"
             @click="selectedDay = c.weekday"
           >
             <span class="font-serif text-lg leading-tight font-black">{{ WEEKDAYS_SHORT[c.weekday] }}</span>
-            <span class="text-[10px] tabular-nums">{{ c.items.length }}</span>
+            <span class="text-[10px] tabular-nums opacity-75">{{ c.items.length }} 部</span>
             <span
-              v-if="c.weekday === data.today_weekday"
+              v-if="c.weekday === data.today_weekday && selectedDay !== c.weekday"
               aria-hidden="true"
-              class="absolute top-1 right-1.5 size-1.5 rounded-full bg-today"
+              class="absolute top-1.5 right-1.5 size-1.5 rounded-full bg-today"
             />
           </button>
         </div>
 
-        <section class="rounded-lg bg-surface px-3 py-4 shadow-[0_1px_0_var(--border)] md:px-5">
-          <header class="mb-1 flex items-baseline gap-2 border-b border-fg/80 pb-2">
-            <h2 class="font-serif text-lg font-black" :class="selectedDay === data.today_weekday && 'text-today'">
-              {{ WEEKDAYS[selectedDay] }}
-            </h2>
-            <span v-if="selectedDay === data.today_weekday" class="text-xs text-today">今天</span>
-            <span v-if="columns[selectedDay]?.latest_import_date" class="ml-auto text-xs text-muted">
-              {{ formatShort(columns[selectedDay].latest_import_date!) }} 更新
-            </span>
-          </header>
-          <div class="grid gap-x-8 sm:grid-cols-2 lg:grid-cols-3">
-            <AnimeCard v-for="i in columns[selectedDay]?.items" :key="i.id" :item="i" @open="open" />
-          </div>
-          <p v-if="!columns[selectedDay]?.items.length" class="py-8 text-center text-sm text-muted">
-            {{ trackedOnly ? '這天沒有你追蹤的作品' : '這天沒有作品' }}
-          </p>
-        </section>
+        <header class="mb-3 flex items-baseline gap-2">
+          <h2 class="font-serif text-2xl font-black" :class="selectedDay === data.today_weekday && 'text-today'">
+            {{ WEEKDAYS[selectedDay] }}
+          </h2>
+          <span v-if="selectedDay === data.today_weekday" class="text-sm text-today">今天</span>
+          <span v-if="columns[selectedDay]?.latest_import_date" class="ml-auto text-xs text-muted">
+            {{ formatShort(columns[selectedDay].latest_import_date!) }} 更新
+          </span>
+        </header>
+        <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <AnimeCard v-for="i in columns[selectedDay]?.items" :key="i.id" :item="i" @open="open" />
+        </div>
+        <p v-if="!columns[selectedDay]?.items.length" class="rounded-lg border border-dashed border-line py-10 text-center text-sm text-muted">
+          {{ trackedOnly ? '這天沒有你追蹤的作品' : '這天沒有作品' }}
+        </p>
       </div>
 
-      <ul class="mt-5 flex flex-wrap gap-x-5 gap-y-1.5 text-xs text-muted">
-        <li class="flex items-center gap-1.5"><span class="h-3.5 w-[3px] rounded-full bg-accent" />你追蹤的作品</li>
-        <li class="flex items-center gap-1.5"><span class="opacity-45">淡色</span>沒有出現在該星期最近一次的更新</li>
+      <ul class="mt-6 flex flex-wrap gap-x-5 gap-y-1.5 text-xs text-muted">
+        <li class="flex items-center gap-1.5"><span class="h-3.5 w-3.5 rounded-sm border-l-4 border-accent bg-accent-soft" />你追蹤的作品</li>
+        <li class="flex items-center gap-1.5"><span class="h-3.5 w-3.5 rounded-sm bg-surface opacity-45 ring-1 ring-line" />淡色：沒有出現在該星期最近一次的更新</li>
         <li>超過 {{ data.hide_after_days }} 天沒更新的作品會自動隱藏，可以用搜尋找回來</li>
       </ul>
     </template>
