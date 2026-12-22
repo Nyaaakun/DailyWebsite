@@ -32,3 +32,11 @@ export const homeIcon = 'M3 11 12 4l9 7M5 10v10h5v-6h4v6h5V10'
 export function featureByKey(key: string): Feature | undefined {
   return features.find((f) => f.key === key)
 }
+
+// Icons for the account page and its sub-pages.
+export const accountIcons = {
+  subscriptions: 'M4 6h16v12H4zM4 7l8 6 8-6',
+  guide: 'M5 4h10a4 4 0 0 1 4 4v12H9a4 4 0 0 1-4-4V4Zm4 5h6M9 13h6',
+  feedback: 'M5 5h14v10H9l-4 4V5Zm4 4h6M9 12h4',
+  delete: 'M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13',
+}
