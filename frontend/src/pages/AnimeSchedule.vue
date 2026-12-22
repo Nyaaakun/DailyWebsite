@@ -105,7 +105,7 @@ function close() {
 
     <template v-if="data && !showTracked">
       <!-- Wide screens: the whole week on one sheet, one column per weekday. -->
-      <div class="hidden overflow-hidden rounded-lg bg-surface shadow-[0_1px_0_var(--border)] lg:grid lg:grid-cols-7 lg:divide-x lg:divide-line">
+      <div class="hidden overflow-hidden rounded-lg bg-surface shadow-[0_1px_0_var(--border)] xl:grid xl:grid-cols-7 xl:divide-x xl:divide-line">
         <section
           v-for="c in columns"
           :key="c.weekday"
@@ -125,7 +125,7 @@ function close() {
               <template v-else>&nbsp;</template>
             </p>
           </header>
-          <div class="px-1.5 pb-1.5">
+          <div class="px-2 pb-2">
             <AnimeCard v-for="i in c.items" :key="i.id" :item="i" @open="open" />
             <p v-if="!c.items.length" class="py-6 text-center text-xs text-muted">沒有作品</p>
           </div>
@@ -133,7 +133,7 @@ function close() {
       </div>
 
       <!-- Phones and tablets: pick a weekday, then one list. -->
-      <div class="lg:hidden">
+      <div class="xl:hidden">
         <div class="mb-3 grid grid-cols-7 gap-1" role="tablist" aria-label="星期">
           <button
             v-for="c in columns"
@@ -157,8 +157,8 @@ function close() {
           </button>
         </div>
 
-        <section class="rounded-lg bg-surface px-2 py-3 shadow-[0_1px_0_var(--border)]">
-          <header class="mx-1.5 mb-1 flex items-baseline gap-2 border-b border-fg/80 pb-2">
+        <section class="rounded-lg bg-surface px-3 py-4 shadow-[0_1px_0_var(--border)] md:px-5">
+          <header class="mb-1 flex items-baseline gap-2 border-b border-fg/80 pb-2">
             <h2 class="font-serif text-lg font-black" :class="selectedDay === data.today_weekday && 'text-today'">
               {{ WEEKDAYS[selectedDay] }}
             </h2>
@@ -167,7 +167,7 @@ function close() {
               {{ formatShort(columns[selectedDay].latest_import_date!) }} 更新
             </span>
           </header>
-          <div class="grid gap-x-4 sm:grid-cols-2">
+          <div class="grid gap-x-8 sm:grid-cols-2 lg:grid-cols-3">
             <AnimeCard v-for="i in columns[selectedDay]?.items" :key="i.id" :item="i" @open="open" />
           </div>
           <p v-if="!columns[selectedDay]?.items.length" class="py-8 text-center text-sm text-muted">

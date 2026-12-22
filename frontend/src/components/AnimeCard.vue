@@ -11,17 +11,17 @@ defineEmits<{ open: [id: number] }>()
 <template>
   <button
     type="button"
-    class="group relative block w-full border-b border-line py-2.5 pr-2 pl-3.5 text-left transition-colors hover:bg-accent-soft/60 focus-visible:bg-accent-soft/60 focus-visible:outline-none"
+    class="group relative block w-full border-b border-line py-3 pr-3 pl-4 text-left transition-colors hover:bg-accent-soft focus-visible:bg-accent-soft focus-visible:outline-none"
     :class="item.is_stale && 'opacity-45'"
     :title="item.title"
     @click="$emit('open', item.id)"
   >
-    <span v-if="item.is_tracked" aria-hidden="true" class="absolute top-2.5 bottom-2.5 left-0 w-[3px] rounded-full bg-accent" />
+    <span v-if="item.is_tracked" aria-hidden="true" class="absolute top-3 bottom-3 left-1 w-[3px] rounded-full bg-accent" />
     <span
-      class="line-clamp-2 text-sm leading-snug group-hover:text-accent"
+      class="line-clamp-2 text-[15px] leading-normal group-hover:text-accent"
       :class="item.is_tracked ? 'font-semibold' : ''"
     >{{ item.title }}</span>
-    <span class="mt-0.5 flex items-center justify-between gap-2 text-xs">
+    <span class="mt-1 flex items-center justify-between gap-2 text-xs">
       <span class="truncate" :class="item.is_tracked && item.latest_episode ? 'text-accent' : 'text-muted'">
         {{ item.latest_episode ? formatEpisode(item.latest_episode) : `最後更新 ${formatShort(item.last_updated_date)}` }}
       </span>

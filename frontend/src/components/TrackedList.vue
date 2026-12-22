@@ -13,13 +13,13 @@ defineEmits<{ open: [id: number] }>()
       <p class="mt-1 text-sm text-muted">點開作品資訊卡，按「追蹤這部作品」就會出現在這裡。</p>
     </div>
 
-    <section v-for="s in data.seasons" :key="s.key" class="mb-6 rounded-lg bg-surface px-4 py-4 shadow-[0_1px_0_var(--border)] md:px-5">
+    <section v-for="s in data.seasons" :key="s.key" class="mb-6 rounded-lg bg-surface px-3 py-4 shadow-[0_1px_0_var(--border)] md:px-5">
       <header class="mb-2 flex items-baseline gap-3 border-b border-fg/80 pb-2">
         <h2 class="font-serif text-xl font-black">{{ s.label }}</h2>
         <span class="text-sm text-muted">{{ s.months }}</span>
         <span class="ml-auto text-sm text-muted tabular-nums">{{ s.items.length }} 部</span>
       </header>
-      <div class="grid gap-x-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div class="grid gap-x-8 sm:grid-cols-2 lg:grid-cols-3">
         <div v-for="i in s.items" :key="i.id">
           <AnimeCard :item="i" show-rating @open="$emit('open', $event)" />
         </div>
