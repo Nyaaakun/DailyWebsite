@@ -28,8 +28,8 @@ defineEmits<{ open: [id: number] }>()
     >{{ item.title }}</span>
     <span class="flex items-center justify-between gap-2 text-xs">
       <span
-        class="truncate rounded-full px-2 py-0.5"
-        :class="marked() ? 'bg-accent text-on-accent' : 'bg-surface-2 text-muted'"
+        class="truncate"
+        :class="marked() ? 'font-medium text-accent' : 'text-muted'"
       >{{ item.latest_episode ? formatEpisode(item.latest_episode) : `最後更新 ${formatShort(item.last_updated_date)}` }}</span>
       <template v-if="showRating">
         <span v-if="item.rating" class="shrink-0 font-medium text-amber-500" :aria-label="`評分 ${item.rating} 星`">★ {{ item.rating }}</span>
