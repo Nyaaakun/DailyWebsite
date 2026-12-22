@@ -41,24 +41,20 @@ let lastPage = ''
     </section>
 
     <nav class="mt-8 divide-y divide-line border-y border-line">
-      <RouterLink to="/account/subscriptions" class="flex items-baseline justify-between gap-3 py-3.5 hover:text-accent">
+      <RouterLink to="/account/subscriptions" class="block py-3.5 hover:text-accent">
         <span class="font-semibold">訂閱一覽</span>
-        <span class="text-sm text-muted">開關 email 通知</span>
       </RouterLink>
-      <RouterLink to="/account/guide" class="flex items-baseline justify-between gap-3 py-3.5 hover:text-accent">
+      <RouterLink to="/account/guide" class="block py-3.5 hover:text-accent">
         <span class="font-semibold">使用說明</span>
-        <span class="text-sm text-muted">各頁面怎麼用</span>
       </RouterLink>
       <RouterLink
         :to="{ path: '/account/feedback', query: lastPage ? { from: lastPage } : {} }"
-        class="flex items-baseline justify-between gap-3 py-3.5 hover:text-accent"
+        class="block py-3.5 hover:text-accent"
       >
         <span class="font-semibold">回報問題</span>
-        <span class="text-sm text-muted">問題或建議會寄給管理者</span>
       </RouterLink>
-      <RouterLink to="/account/delete" class="flex items-baseline justify-between gap-3 py-3.5 text-today hover:opacity-80">
+      <RouterLink to="/account/delete" class="block py-3.5 text-today hover:opacity-80">
         <span class="font-semibold">刪除帳號</span>
-        <span class="text-sm opacity-80">永久刪除你的資料</span>
       </RouterLink>
     </nav>
 
