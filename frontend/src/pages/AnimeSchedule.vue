@@ -125,7 +125,7 @@ function close() {
               <template v-else>&nbsp;</template>
             </p>
           </header>
-          <div class="space-y-0.5 p-1.5">
+          <div class="px-1.5 pb-1.5">
             <AnimeCard v-for="i in c.items" :key="i.id" :item="i" @open="open" />
             <p v-if="!c.items.length" class="py-6 text-center text-xs text-muted">沒有作品</p>
           </div>
@@ -167,7 +167,7 @@ function close() {
               {{ formatShort(columns[selectedDay].latest_import_date!) }} 更新
             </span>
           </header>
-          <div class="grid gap-x-3 gap-y-0.5 sm:grid-cols-2">
+          <div class="grid gap-x-4 sm:grid-cols-2">
             <AnimeCard v-for="i in columns[selectedDay]?.items" :key="i.id" :item="i" @open="open" />
           </div>
           <p v-if="!columns[selectedDay]?.items.length" class="py-8 text-center text-sm text-muted">

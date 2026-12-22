@@ -19,7 +19,7 @@ defineEmits<{ open: [id: number] }>()
         <span class="text-sm text-muted">{{ s.months }}</span>
         <span class="ml-auto text-sm text-muted tabular-nums">{{ s.items.length }} 部</span>
       </header>
-      <div class="grid gap-x-4 gap-y-0.5 sm:grid-cols-2 lg:grid-cols-3">
+      <div class="grid gap-x-4 sm:grid-cols-2 lg:grid-cols-3">
         <div v-for="i in s.items" :key="i.id">
           <AnimeCard :item="i" show-rating @open="$emit('open', $event)" />
         </div>
