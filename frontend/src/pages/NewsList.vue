@@ -69,11 +69,11 @@ const next = 'M9 6l6 6-6 6'
               </h2>
               <ol v-if="day[c.key].length" class="divide-y divide-line">
                 <li v-for="a in day[c.key]" :key="a.id">
-                  <RouterLink :to="`/news/${a.id}`" class="group flex gap-3 py-3.5">
+                  <RouterLink :to="`/news/${a.id}`" :title="a.title" class="group flex gap-3 py-3.5">
                     <span class="w-4 shrink-0 pt-0.5 font-serif text-sm font-bold text-muted tabular-nums">{{ a.order }}</span>
                     <div class="min-w-0 flex-1">
-                      <p class="font-serif text-[16.5px] leading-snug font-semibold transition-colors group-hover:text-accent">{{ a.title }}</p>
-                      <p v-if="a.summary" class="mt-1 line-clamp-2 text-sm leading-relaxed text-muted">{{ a.summary }}</p>
+                      <p class="line-clamp-2 h-[2lh] font-serif text-[16.5px] leading-snug font-semibold transition-colors group-hover:text-accent">{{ a.title }}</p>
+                      <p class="mt-1 line-clamp-2 h-[2lh] text-sm leading-relaxed text-muted">{{ a.summary }}</p>
                     </div>
                     <img
                       v-if="a.image_url"
