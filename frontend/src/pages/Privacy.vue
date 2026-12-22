@@ -6,7 +6,7 @@ import LogoMark from '../components/LogoMark.vue'
   <article class="mx-auto mt-[6vh] max-w-[36rem] leading-relaxed">
     <LogoMark :size="40" />
     <h1 class="mt-4 font-serif text-2xl font-bold md:text-3xl">隱私權政策</h1>
-    <p class="mt-1 text-sm text-muted">Daily（每日新聞與動畫更新）｜最後更新：2026 年 12 月 17 日</p>
+    <p class="mt-1 text-sm text-muted">Daily（每日新聞與動畫更新）｜最後更新：2026 年 12 月 22 日</p>
 
     <p class="mt-6">
       Daily 是私人使用的網站，只有管理者加入允許名單的 Google 帳號可以登入。這份說明列出網站會存哪些資料、怎麼使用。
@@ -16,7 +16,8 @@ import LogoMark from '../components/LogoMark.vue'
     <ul class="mt-2 list-disc space-y-1.5 pl-5">
       <li>Google 帳號的 email、名稱和頭像網址（登入時由 Google 提供，只要求 <code>openid</code>、<code>email</code>、<code>profile</code>）</li>
       <li>登入狀態：瀏覽器裡的一個 session cookie，90 天沒使用就失效</li>
-      <li>你在網站上的操作：追蹤的動畫、評分、email 訂閱設定</li>
+      <li>你在網站上的操作：追蹤的動畫和 ACG 項目、評分、email 訂閱設定</li>
+      <li>回報問題：內容會連同你的 email、所在頁面和瀏覽器版本寄給管理者；資料庫只記錄送出的時間，用來限制每天的次數</li>
       <li>安全紀錄：登入失敗或異常請求時，會記下嘗試登入的 email 和來源 IP，用來通知管理者</li>
     </ul>
     <p class="mt-3">網站不會取得你的 Google 密碼，也不會讀取你的 Gmail、雲端硬碟或其他 Google 資料。</p>
@@ -35,7 +36,7 @@ import LogoMark from '../components/LogoMark.vue'
 
     <h2 class="mt-8 font-serif text-lg font-semibold">刪除資料</h2>
     <p class="mt-2">
-      可以隨時在新聞頁或動畫頁取消訂閱。想刪除帳號和所有相關資料，請聯絡網站管理者，管理者會把帳號從名單和資料庫中移除。你也可以到 Google 帳戶的「第三方應用程式和服務」移除 Daily 的存取權。
+      可以隨時在新聞、動畫或 ACG 頁取消訂閱。想刪除帳號，點右上角的頭像，在「刪除帳號」輸入「刪除」確認，帳號、追蹤、評分、訂閱和登入紀錄會立即從資料庫永久刪除，也會從允許名單移除。已經寄給管理者的回報信不會自動刪除，需要的話可以請管理者刪除。你也可以到 Google 帳戶的「第三方應用程式和服務」移除 Daily 的存取權。
     </p>
 
     <p class="mt-10 text-sm">

@@ -8,6 +8,7 @@ from app.db import get_session
 from app.ingest.router import check_key
 from app.notify import service
 from app.notify.models import KINDS, Subscription
+from app.inputs import InputModel
 
 router = APIRouter(prefix="/api", tags=["notify"])
 
@@ -18,7 +19,7 @@ class SubscriptionsOut(BaseModel):
     acg: bool
 
 
-class SubscribeIn(BaseModel):
+class SubscribeIn(InputModel):
     subscribed: bool
 
 

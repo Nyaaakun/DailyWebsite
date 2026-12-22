@@ -29,6 +29,7 @@ def init_db() -> None:
     from app.notify import models as _notify  # noqa: F401
     from app.alerts import models as _alerts  # noqa: F401
     from app.maintenance import models as _maintenance  # noqa: F401
+    from app.feedback import models as _feedback  # noqa: F401
 
     SQLModel.metadata.create_all(engine)
     _add_missing_columns()

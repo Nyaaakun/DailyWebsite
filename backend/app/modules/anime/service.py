@@ -114,14 +114,17 @@ def latest_updates(session: Session, user_id: int) -> tuple[Date | None, list[An
 
 
 def search(session: Session, user_id: int, q: str, limit: int) -> list[AnimeSearchOut]:
-    q = q.strip()
+    from app.inputs import one_line
+
+    q = one_line(q)
     if not q:
         return []
-    pattern = "%" + q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+    # Escape LIKE wildcards so "%" or "_" typed in the search box match literally.
+    literal = q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
     rows = session.exec(
         select(Anime)
-        .where(col(Anime.title).ilike(pattern, escape="\\"))
-        .order_by(col(Anime.title).ilike(q + "%").desc(), col(Anime.last_updated_date).desc())
+        .where(col(Anime.title).ilike(f"%{literal}%", escape="\\"))
+        .order_by(col(Anime.title).ilike(f"{literal}%", escape="\\").desc(), col(Anime.last_updated_date).desc())
         .limit(limit)
     ).all()
     mine = tracked_ids(session, user_id)

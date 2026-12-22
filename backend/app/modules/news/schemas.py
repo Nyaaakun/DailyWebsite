@@ -3,23 +3,24 @@ from datetime import date as Date
 from pydantic import BaseModel, Field
 
 from app.urls import WebUrl
+from app.inputs import InputModel
 
 
-class SourceIn(BaseModel):
-    name: str = Field(min_length=1)
+class SourceIn(InputModel):
+    name: str = Field(min_length=1, max_length=200)
     url: WebUrl
 
 
-class ArticleIn(BaseModel):
-    title: str = Field(min_length=1)
-    summary: str = ""
-    content: str = Field(min_length=1)
-    analysis: str = Field(min_length=1)
+class ArticleIn(InputModel):
+    title: str = Field(min_length=1, max_length=300)
+    summary: str = Field(default="", max_length=2000)
+    content: str = Field(min_length=1, max_length=50000)
+    analysis: str = Field(min_length=1, max_length=20000)
     sources: list[SourceIn] = Field(min_length=1)
     image_url: WebUrl | None = None
 
 
-class NewsIngest(BaseModel):
+class NewsIngest(InputModel):
 
     type: str = "news"
     date: Date

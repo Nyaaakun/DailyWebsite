@@ -10,6 +10,7 @@ from app.auth import requests as access_requests
 from app.auth.models import AccessRequest, AllowedEmail, User, UserSession
 from app.db import get_session
 from app.notify.models import KINDS, Subscription
+from app.inputs import InputModel
 
 router = APIRouter(prefix="/api/admin", tags=["admin"])
 
@@ -26,7 +27,7 @@ class AllowedEmailOut(BaseModel):
     subscriptions: list[str] = []
 
 
-class AllowedEmailIn(BaseModel):
+class AllowedEmailIn(InputModel):
     email: str
 
     @field_validator("email")

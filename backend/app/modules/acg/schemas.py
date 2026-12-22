@@ -4,18 +4,19 @@ from typing import Literal
 from pydantic import BaseModel, Field, field_validator, model_validator
 
 from app.urls import HttpsUrl, check_image_url
+from app.inputs import InputModel
 
 Kind = Literal["movie", "game", "book", "event", "concert", "goods"]
 Region = Literal["tw", "jp"]
 Status = Literal["scheduled", "delayed", "cancelled"]
 
 
-class SourceIn(BaseModel):
-    name: str = Field(min_length=1)
+class SourceIn(InputModel):
+    name: str = Field(min_length=1, max_length=200)
     url: HttpsUrl
 
 
-class AcgItemIn(BaseModel):
+class AcgItemIn(InputModel):
     id: str = Field(min_length=3, max_length=120, pattern=r"^\S+$")
     kind: Kind
     title: str = Field(min_length=1, max_length=200)
@@ -24,12 +25,12 @@ class AcgItemIn(BaseModel):
     ends_on: Date | None = None
     sale_on: Date | None = None
     sale_note: str | None = Field(default="", max_length=100)
-    date_note: str | None = ""
+    date_note: str | None = Field(default="", max_length=100)
     status: Status | None = "scheduled"
-    location: str | None = ""
-    platforms: list[str] | None = []
-    related: str | None = ""
-    summary: str | None = ""
+    location: str | None = Field(default="", max_length=200)
+    platforms: list[str] | None = Field(default=[], max_length=20)
+    related: str | None = Field(default="", max_length=200)
+    summary: str | None = Field(default="", max_length=2000)
     url: HttpsUrl | None = None
     image_url: str | None = None
     sources: list[SourceIn] | None = []
@@ -50,7 +51,7 @@ class AcgItemIn(BaseModel):
         return self
 
 
-class AcgIngest(BaseModel):
+class AcgIngest(InputModel):
     type: str = "acg"
     date: Date
     items: list[AcgItemIn] = Field(max_length=500)
@@ -88,5 +89,5 @@ class AcgListOut(BaseModel):
     items: list[AcgItemOut]
 
 
-class TrackIn(BaseModel):
+class TrackIn(InputModel):
     is_tracked: bool

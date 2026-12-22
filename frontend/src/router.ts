@@ -12,6 +12,7 @@ export const router = createRouter({
     { path: '/news/:id', component: () => import('./pages/NewsDetail.vue') },
     { path: '/anime', component: () => import('./pages/AnimeSchedule.vue'), meta: { wide: true } },
     { path: '/acg', component: () => import('./pages/Acg.vue') },
+    { path: '/account', component: () => import('./pages/Account.vue') },
     { path: '/admin', component: () => import('./pages/Admin.vue'), meta: { admin: true } },
     { path: '/:pathMatch(.*)*', redirect: '/' },
   ],

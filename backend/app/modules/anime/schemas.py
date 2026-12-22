@@ -1,25 +1,27 @@
 from datetime import date as Date
+from typing import Annotated
 
 from pydantic import BaseModel, Field
 
 from app.urls import WebUrl
+from app.inputs import InputModel
 
 
-class PlatformIn(BaseModel):
-    name: str = Field(min_length=1)
+class PlatformIn(InputModel):
+    name: str = Field(min_length=1, max_length=100)
     url: WebUrl | None = None
 
 
-class AnimeItemIn(BaseModel):
-    title: str = Field(min_length=1)
-    episode: str | int | None = ""
-    synopsis: str | None = ""
+class AnimeItemIn(InputModel):
+    title: str = Field(min_length=1, max_length=200)
+    episode: Annotated[str, Field(max_length=50)] | int | None = ""
+    synopsis: str | None = Field(default="", max_length=5000)
     official_url: WebUrl | None = None
     premiere_date: Date | None = None
     platforms: list[PlatformIn] | None = []
 
 
-class AnimeIngest(BaseModel):
+class AnimeIngest(InputModel):
 
     type: str = "anime"
     date: Date
@@ -90,9 +92,9 @@ class ScheduleOut(BaseModel):
     columns: list[WeekdayColumnOut]
 
 
-class TrackIn(BaseModel):
+class TrackIn(InputModel):
     is_tracked: bool
 
 
-class RatingIn(BaseModel):
+class RatingIn(InputModel):
     rating: int | None = Field(ge=1, le=5)

@@ -1,13 +1,13 @@
 from fastapi import APIRouter, Depends
-from pydantic import BaseModel
 
 from app.alerts import service
 from app.auth.deps import require_admin
+from app.inputs import InputModel
 
 router = APIRouter(prefix="/api/admin/alerts", tags=["alerts"], dependencies=[Depends(require_admin)])
 
 
-class TestAlertIn(BaseModel):
+class TestAlertIn(InputModel):
     level: str = "warning"
 
 

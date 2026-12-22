@@ -1,15 +1,16 @@
 import secrets
 
-from fastapi import APIRouter, Depends, Query, Request, Response
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from fastapi.responses import RedirectResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlmodel import Session
 
-from app.auth import requests as access_requests, service
+from app.auth import account, requests as access_requests, service
 from app.auth.deps import SESSION_COOKIE, current_user, is_https, set_session_cookie
 from app.auth.models import User
 from app.config import settings
 from app.db import get_session
+from app.inputs import InputModel
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
@@ -121,6 +122,23 @@ def logout(request: Request, session: Session = Depends(get_session)):
     token = request.cookies.get(SESSION_COOKIE)
     if token:
         service.delete_session(session, token)
+    res = Response(status_code=204)
+    res.delete_cookie(SESSION_COOKIE, path="/")
+    return res
+
+
+class DeleteAccountIn(InputModel):
+    confirm: str = Field(max_length=20)
+
+
+@router.delete("/account", status_code=204)
+def delete_account(body: DeleteAccountIn, user: User = Depends(current_user), session: Session = Depends(get_session)):
+    """Permanently delete the signed-in user's account and data."""
+    if body.confirm.strip() != "刪除":
+        raise HTTPException(400, "請輸入「刪除」確認")
+    if service.is_admin(user):
+        raise HTTPException(400, "管理者帳號不能在這裡刪除")
+    account.delete_account(session, user)
     res = Response(status_code=204)
     res.delete_cookie(SESSION_COOKIE, path="/")
     return res

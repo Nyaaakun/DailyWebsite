@@ -1,7 +1,7 @@
 import secrets
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Request
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlmodel import Session
 
 from app.auth.deps import require_admin
@@ -9,6 +9,7 @@ from app.auth.models import User
 from app.config import settings
 from app.db import get_session
 from app.maintenance import service
+from app.inputs import InputModel
 
 router = APIRouter(tags=["maintenance"])
 
@@ -19,9 +20,9 @@ class MaintenanceOut(BaseModel):
     since: str | None
 
 
-class MaintenanceIn(BaseModel):
+class MaintenanceIn(InputModel):
     on: bool
-    reason: str = ""
+    reason: str = Field(default="", max_length=500)
 
 
 def _out(s: service.State) -> MaintenanceOut:
@@ -33,8 +34,8 @@ def get_status(session: Session = Depends(get_session)):
     return _out(service.read(session))
 
 
-class LockIn(BaseModel):
-    reason: str = ""
+class LockIn(InputModel):
+    reason: str = Field(default="", max_length=500)
 
 
 @router.post("/api/maintenance/lock", response_model=MaintenanceOut)

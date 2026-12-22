@@ -138,11 +138,15 @@ def _check_ingest_key(request: Request, x_api_key: str | None = Header(default=N
 
 
 @router.post("/api/alerts/report", dependencies=[Depends(_check_ingest_key)])
-def report_from_client(level: str = Body(...), content: str = Body(...), detail: str = Body("")):
+def report_from_client(
+    level: str = Body(...), content: str = Body(..., max_length=300), detail: str = Body("", max_length=20000)
+):
     """For the local inbox importer. Only error/warning, so this key can't trigger maintenance mode."""
+    from app.inputs import clean_text, one_line
+
     if level not in ("error", "warning"):
         raise HTTPException(422, "level must be error or warning")
-    return {"sent": alerts.report(level, f"本機匯入：{content}", detail)}
+    return {"sent": alerts.report(level, f"本機匯入：{one_line(content)}", clean_text(detail))}
 
 
 def _check_cron(request: Request, authorization: str | None = Header(default=None),

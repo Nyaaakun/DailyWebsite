@@ -54,19 +54,19 @@ async function signOut() {
           >
             <Icon :d="adminIcon" />
           </RouterLink>
-          <img
-            v-if="user.picture"
-            :src="user.picture"
-            :alt="user.name"
-            :title="`${user.name}（${user.email}）`"
-            referrerpolicy="no-referrer"
-            class="ml-1 size-8 rounded-full"
-          />
-          <span
-            v-else
-            :title="`${user.name}（${user.email}）`"
-            class="ml-1 grid size-8 place-items-center rounded-full bg-accent-soft text-sm font-semibold text-accent"
-          >{{ user.name.slice(0, 1) }}</span>
+          <RouterLink
+            to="/account"
+            class="ml-1 rounded-full ring-accent ring-offset-2 ring-offset-bg transition hover:ring-2"
+            active-class="ring-2"
+            :aria-label="`帳號與使用說明（${user.name}）`"
+            :title="`${user.name}（${user.email}）｜帳號與使用說明`"
+          >
+            <img v-if="user.picture" :src="user.picture" alt="" referrerpolicy="no-referrer" class="size-8 rounded-full" />
+            <span
+              v-else
+              class="grid size-8 place-items-center rounded-full bg-accent-soft text-sm font-semibold text-accent"
+            >{{ user.name.slice(0, 1) }}</span>
+          </RouterLink>
           <button
             type="button"
             class="grid size-9 place-items-center rounded-full text-muted transition hover:bg-surface-2 hover:text-fg"

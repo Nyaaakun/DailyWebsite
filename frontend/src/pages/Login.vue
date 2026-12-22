@@ -15,6 +15,7 @@ const ERRORS: Record<string, string> = {
 }
 
 const pending = computed(() => route.query.error === 'pending')
+const deleted = computed(() => route.query.deleted === '1')
 const error = computed(() => ERRORS[String(route.query.error ?? '')] ?? null)
 const href = computed(() => {
   const next = typeof route.query.next === 'string' ? route.query.next : '/'
@@ -39,6 +40,10 @@ const href = computed(() => {
         <div v-if="pending" role="status" class="mt-6 rounded-md bg-accent-soft px-4 py-3 text-left text-sm leading-relaxed">
           <p class="font-semibold text-accent">申請中</p>
           <p class="mt-1">已送出使用申請。管理者核准後，會寄信到你的 Google 信箱通知你，之後就能用同一個帳號登入。</p>
+        </div>
+        <div v-if="deleted" role="status" class="mt-6 rounded-md bg-accent-soft px-4 py-3 text-left text-sm leading-relaxed">
+          <p class="font-semibold text-accent">帳號已刪除</p>
+          <p class="mt-1">你的帳號和所有相關資料都已刪除。之後想再使用，用 Google 登入會重新送出申請。</p>
         </div>
         <p v-if="error" role="alert" class="mt-6 rounded-md bg-today-soft px-4 py-3 text-left text-sm leading-relaxed text-today">
           {{ error }}
