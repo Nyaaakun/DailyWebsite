@@ -2,6 +2,7 @@
 import { ref } from 'vue'
 import { api } from '../api/client'
 import type { AccessRequest, AlertLevel, AllowedEmail, Maintenance } from '../api/types'
+import Icon from '../components/Icon.vue'
 import StateMessage from '../components/StateMessage.vue'
 import { user } from '../composables/useAuth'
 import { useFetch } from '../composables/useFetch'
@@ -131,15 +132,42 @@ function formatTime(iso: string | null) {
     minute: '2-digit',
   })
 }
+
+const ICONS = {
+  inbox: 'M4 13h4l1.5 3h5L16 13h4M4 13l2.5-8h11l2.5 8v6H4v-6Z',
+  people: 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Zm-6 9a6 6 0 0 1 12 0M16 4.5a3.5 3.5 0 0 1 0 6.5M18 14a6 6 0 0 1 3 6',
+  power: 'M12 3v8M7 6.3a7 7 0 1 0 10 0',
+  bell: 'M6 16V11a6 6 0 0 1 12 0v5l2 2H4l2-2ZM10 20a2 2 0 0 0 4 0',
+}
 </script>
 
 <template>
-  <div class="max-w-[42rem]">
-    <h1 class="mb-6 font-serif text-2xl font-semibold md:text-3xl">管理</h1>
+  <div class="max-w-[46rem]">
+    <h1 class="mb-5 font-serif text-2xl font-semibold md:text-3xl">管理</h1>
 
-    <section v-if="requests.length || reqMessage" class="mb-6 rounded-lg bg-accent-soft p-5 md:p-6">
-      <h2 class="font-serif text-lg font-semibold">
-        使用申請<span v-if="requests.length" class="ml-2 text-sm font-normal text-muted">{{ requests.length }} 筆待處理</span>
+    <!-- At-a-glance status: what needs attention first. -->
+    <dl class="mb-6 grid grid-cols-3 gap-2 text-center sm:gap-3">
+      <div class="rounded-lg bg-surface px-2 py-3 shadow-[0_1px_0_var(--border)]" :class="requests.length ? 'ring-2 ring-accent' : ''">
+        <dt class="text-xs text-muted">待處理申請</dt>
+        <dd class="mt-1 font-serif text-2xl font-black tabular-nums" :class="requests.length ? 'text-accent' : ''">{{ requests.length }}</dd>
+      </div>
+      <div class="rounded-lg bg-surface px-2 py-3 shadow-[0_1px_0_var(--border)]">
+        <dt class="text-xs text-muted">允許帳號</dt>
+        <dd class="mt-1 font-serif text-2xl font-black tabular-nums">{{ data?.length ?? '–' }}</dd>
+      </div>
+      <div class="rounded-lg px-2 py-3 shadow-[0_1px_0_var(--border)]" :class="maint?.on ? 'bg-today-soft' : 'bg-surface'">
+        <dt class="text-xs text-muted">網站狀態</dt>
+        <dd class="mt-1.5 flex items-center justify-center gap-1.5 text-[15px] font-semibold" :class="maint?.on ? 'text-today' : 'text-accent'">
+          <span class="size-2 rounded-full" :class="maint?.on ? 'bg-today' : 'bg-accent'" />
+          {{ maint ? (maint.on ? '維護中' : '正常') : '–' }}
+        </dd>
+      </div>
+    </dl>
+
+    <section v-if="requests.length || reqMessage" class="mb-6 rounded-lg border-l-4 border-accent bg-accent-soft p-5 md:p-6">
+      <h2 class="flex items-center gap-2 font-serif text-lg font-semibold">
+        <Icon :d="ICONS.inbox" :size="20" class="text-accent" />使用申請
+        <span v-if="requests.length" class="rounded-full bg-accent px-2 py-0.5 font-sans text-xs font-medium text-on-accent">{{ requests.length }}</span>
       </h2>
       <p class="mt-1 text-sm leading-relaxed text-muted">核准後會加入允許名單，並寄一封開通通知給對方。</p>
       <p
@@ -150,11 +178,12 @@ function formatTime(iso: string | null) {
       >
         {{ reqMessage.text }}
       </p>
-      <ul v-if="requests.length" class="mt-3 divide-y divide-line">
-        <li v-for="r in requests" :key="r.email" class="flex flex-wrap items-center gap-3 py-3">
-          <img v-if="r.picture" :src="r.picture" alt="" referrerpolicy="no-referrer" class="size-9 shrink-0 rounded-full" />
+      <ul v-if="requests.length" class="mt-3 space-y-2">
+        <li v-for="r in requests" :key="r.email" class="flex flex-wrap items-center gap-3 rounded-md bg-surface p-3">
+          <img v-if="r.picture" :src="r.picture" alt="" referrerpolicy="no-referrer" class="size-10 shrink-0 rounded-full" />
+          <span v-else class="grid size-10 shrink-0 place-items-center rounded-full bg-accent-soft font-semibold text-accent">{{ (r.name || r.email).slice(0, 1) }}</span>
           <div class="min-w-0 flex-1">
-            <p class="truncate text-[15px]">{{ r.name }}</p>
+            <p class="truncate text-[15px] font-medium">{{ r.name }}</p>
             <p class="truncate text-xs text-muted">
               {{ r.email }}，{{ formatTime(r.created_at) }} 申請<template v-if="r.attempts > 1">，嘗試登入 {{ r.attempts }} 次</template>
             </p>
@@ -165,24 +194,22 @@ function formatTime(iso: string | null) {
               :disabled="reqBusy"
               class="rounded-full bg-accent px-4 py-1.5 text-sm font-medium text-on-accent transition disabled:opacity-50"
               @click="approve(r)"
-            >
-              核准
-            </button>
+            >核准</button>
             <button
               type="button"
               :disabled="reqBusy"
               class="rounded-full px-3 py-1.5 text-sm text-today transition hover:bg-today-soft disabled:opacity-50"
               @click="reject(r)"
-            >
-              拒絕
-            </button>
+            >拒絕</button>
           </div>
         </li>
       </ul>
     </section>
 
-    <section class="rounded-lg bg-surface p-5 md:p-6">
-      <h2 class="font-serif text-lg font-semibold">允許登入的帳號</h2>
+    <section class="rounded-lg bg-surface p-5 shadow-[0_1px_0_var(--border)] md:p-6">
+      <h2 class="flex items-center gap-2 font-serif text-lg font-semibold">
+        <Icon :d="ICONS.people" :size="20" class="text-accent" />允許登入的帳號
+      </h2>
       <p class="mt-1 text-sm leading-relaxed text-muted">
         加入後對方就能用這個 Google 帳號登入。Google 登入設定還在「測試中」的話，也要把同一個 email 加進 Google Cloud Console 的測試使用者。
       </p>
@@ -202,9 +229,7 @@ function formatTime(iso: string | null) {
           type="submit"
           :disabled="busy || !email.trim()"
           class="shrink-0 rounded-full bg-accent px-5 py-2 text-sm font-medium text-on-accent transition disabled:opacity-50"
-        >
-          加入
-        </button>
+        >加入</button>
       </form>
 
       <p
@@ -216,27 +241,29 @@ function formatTime(iso: string | null) {
         {{ message.text }}
       </p>
 
-      <StateMessage :loading="loading" :error="error" :empty="!data?.length" empty-text="名單是空的。" />
+      <StateMessage :loading="loading && !data" :error="error" :empty="!!data && !data.length" empty-text="名單是空的。" />
 
       <ul v-if="data?.length" class="mt-4 divide-y divide-line">
         <li v-for="row in data" :key="row.email" class="flex items-center gap-3 py-3">
+          <span
+            class="grid size-9 shrink-0 place-items-center rounded-full text-sm font-semibold"
+            :class="row.last_login_at ? 'bg-accent-soft text-accent' : 'bg-surface-2 text-muted'"
+          >{{ (row.name || row.email).slice(0, 1).toUpperCase() }}</span>
           <div class="min-w-0 flex-1">
             <p class="truncate text-[15px]">
               {{ row.email }}
               <span v-if="row.email === user?.email" class="ml-1 text-xs text-accent">（你）</span>
             </p>
-            <p class="mt-0.5 text-xs text-muted">
+            <p class="mt-0.5 truncate text-xs text-muted">
               <template v-if="row.last_login_at">{{ row.name }}，最後登入 {{ formatTime(row.last_login_at) }}</template>
               <template v-else>還沒登入過</template>
             </p>
-            <p class="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs">
-              <span class="text-muted">訂閱：</span>
+            <p v-if="row.subscriptions.length" class="mt-1.5 flex flex-wrap gap-1 text-xs">
               <span
                 v-for="k in row.subscriptions"
                 :key="k"
                 class="rounded-full bg-accent-soft px-2 py-0.5 text-accent"
               >{{ SUBSCRIPTION_LABELS[k] }}</span>
-              <span v-if="!row.subscriptions.length" class="text-muted">無</span>
             </p>
           </div>
           <span
@@ -250,78 +277,77 @@ function formatTime(iso: string | null) {
             :disabled="busy"
             class="shrink-0 rounded-full px-3 py-1 text-sm text-today transition hover:bg-today-soft disabled:opacity-50"
             @click="remove(row)"
-          >
-            移除
-          </button>
+          >移除</button>
         </li>
       </ul>
     </section>
 
-    <section
-      class="mt-6 rounded-lg p-5 md:p-6"
-      :class="maint?.on ? 'bg-today-soft' : 'bg-surface'"
-    >
-      <h2 class="font-serif text-lg font-semibold">維護模式</h2>
-      <p class="mt-1 text-sm leading-relaxed text-muted">
-        緊急停止開關。開啟後幾秒內生效：除了管理者，所有人都只會看到「暫停服務中」，資料匯入與寄信也會停止。管理者仍可正常使用網站。
-      </p>
-      <p v-if="maintError" role="alert" class="mt-3 text-sm text-today">{{ maintError }}</p>
-      <template v-if="maint">
-        <p class="mt-4 text-[15px]">
-          目前狀態：
-          <strong :class="maint.on ? 'text-today' : 'text-accent'">{{ maint.on ? '維護中' : '正常運作' }}</strong>
-          <span v-if="maint.on && maint.since" class="ml-1 text-xs text-muted">（{{ formatTime(maint.since) }} 開啟）</span>
-        </p>
-        <p v-if="maint.on && maint.reason" class="mt-1 text-sm text-muted">原因：{{ maint.reason }}</p>
-        <form class="mt-3 flex gap-2" @submit.prevent="toggleMaintenance">
-          <template v-if="!maint.on">
-            <label for="maint-reason" class="sr-only">原因（會顯示給使用者）</label>
-            <input
-              id="maint-reason"
-              v-model="maintReason"
-              maxlength="200"
-              placeholder="原因（選填，會顯示給使用者）"
-              class="min-w-0 flex-1 rounded-full border border-line bg-bg px-4 py-2 text-[15px] outline-none focus:border-accent"
-            />
-          </template>
-          <button
-            type="submit"
-            :disabled="maintBusy"
-            class="shrink-0 rounded-full px-5 py-2 text-sm font-medium transition disabled:opacity-50"
-            :class="maint.on ? 'bg-accent text-on-accent' : 'bg-today text-on-accent'"
-          >
-            {{ maint.on ? '解除維護模式' : '開啟維護模式' }}
-          </button>
-        </form>
-      </template>
-    </section>
-
-    <section class="mt-6 rounded-lg bg-surface p-5 md:p-6">
-      <h2 class="font-serif text-lg font-semibold">問題警報</h2>
-      <p class="mt-1 text-sm leading-relaxed text-muted">
-        網站出問題時，會在 Gmail 建立主旨為「DailyWebsiteAlert: [等級] 內容」的草稿，由寄信程式寄給你。同一個問題在冷卻時間內只寄一封：critical 15 分鐘、error 1 小時、warning 24 小時。發生 critical 時網站會自動進入維護模式；測試警報不會。
-      </p>
-      <div class="mt-4 flex flex-wrap items-center gap-2">
-        <span class="text-sm text-muted">寄測試警報：</span>
-        <button
-          v-for="a in ALERT_LEVELS"
-          :key="a.level"
-          type="button"
-          :disabled="alertBusy"
-          class="rounded-full border border-line px-3 py-1 text-sm transition hover:border-accent hover:text-accent disabled:opacity-50"
-          @click="testAlert(a.level)"
-        >
-          {{ a.label }}
-        </button>
-      </div>
-      <p
-        v-if="alertMessage"
-        role="status"
-        class="mt-3 rounded-md px-4 py-2.5 text-sm"
-        :class="alertMessage.ok ? 'bg-accent-soft text-accent' : 'bg-today-soft text-today'"
+    <div class="mt-6 grid gap-6 md:grid-cols-2">
+      <section
+        class="rounded-lg p-5 shadow-[0_1px_0_var(--border)] md:p-6"
+        :class="maint?.on ? 'border-l-4 border-today bg-today-soft' : 'bg-surface'"
       >
-        {{ alertMessage.text }}
-      </p>
-    </section>
+        <h2 class="flex items-center gap-2 font-serif text-lg font-semibold">
+          <Icon :d="ICONS.power" :size="20" :class="maint?.on ? 'text-today' : 'text-accent'" />維護模式
+        </h2>
+        <p class="mt-1 text-sm leading-relaxed text-muted">
+          緊急停止開關。開啟後幾秒內生效：除了管理者，所有人都只會看到「暫停服務中」，資料匯入與寄信也會停止。管理者仍可正常使用網站。
+        </p>
+        <p v-if="maintError" role="alert" class="mt-3 text-sm text-today">{{ maintError }}</p>
+        <template v-if="maint">
+          <p v-if="maint.on" class="mt-3 text-sm">
+            <strong class="text-today">維護中</strong>
+            <span v-if="maint.since" class="ml-1 text-xs text-muted">（{{ formatTime(maint.since) }} 開啟）</span>
+            <span v-if="maint.reason" class="mt-1 block text-muted">原因：{{ maint.reason }}</span>
+          </p>
+          <form class="mt-4 flex flex-col gap-2" @submit.prevent="toggleMaintenance">
+            <template v-if="!maint.on">
+              <label for="maint-reason" class="sr-only">原因（會顯示給使用者）</label>
+              <input
+                id="maint-reason"
+                v-model="maintReason"
+                maxlength="200"
+                placeholder="原因（選填，會顯示給使用者）"
+                class="rounded-full border border-line bg-bg px-4 py-2 text-[15px] outline-none focus:border-accent"
+              />
+            </template>
+            <button
+              type="submit"
+              :disabled="maintBusy"
+              class="self-start rounded-full px-5 py-2 text-sm font-medium text-on-accent transition disabled:opacity-50"
+              :class="maint.on ? 'bg-accent' : 'bg-today'"
+            >{{ maint.on ? '解除維護模式' : '開啟維護模式' }}</button>
+          </form>
+        </template>
+      </section>
+
+      <section class="rounded-lg bg-surface p-5 shadow-[0_1px_0_var(--border)] md:p-6">
+        <h2 class="flex items-center gap-2 font-serif text-lg font-semibold">
+          <Icon :d="ICONS.bell" :size="20" class="text-accent" />問題警報
+        </h2>
+        <p class="mt-1 text-sm leading-relaxed text-muted">
+          網站出問題時，會在 Gmail 建立主旨為「DailyWebsiteAlert: [等級] 內容」的草稿，由寄信程式寄給你。同一個問題在冷卻時間內只寄一封：critical 15 分鐘、error 1 小時、warning 24 小時。發生 critical 時網站會自動進入維護模式；測試警報不會。
+        </p>
+        <p class="mt-4 text-sm text-muted">寄測試警報</p>
+        <div class="mt-2 flex flex-wrap gap-2">
+          <button
+            v-for="a in ALERT_LEVELS"
+            :key="a.level"
+            type="button"
+            :disabled="alertBusy"
+            class="rounded-full border border-line px-3 py-1 text-sm transition hover:border-accent hover:text-accent disabled:opacity-50"
+            @click="testAlert(a.level)"
+          >{{ a.label }}</button>
+        </div>
+        <p
+          v-if="alertMessage"
+          role="status"
+          class="mt-3 rounded-md px-4 py-2.5 text-sm"
+          :class="alertMessage.ok ? 'bg-accent-soft text-accent' : 'bg-today-soft text-today'"
+        >
+          {{ alertMessage.text }}
+        </p>
+      </section>
+    </div>
   </div>
 </template>

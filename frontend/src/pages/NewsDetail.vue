@@ -12,7 +12,7 @@ import { buildSegments } from '../utils/segments'
 
 const route = useRoute()
 const id = computed(() => String(route.params.id))
-const { data: a, loading, error } = useFetch(() => api.article(id.value), id)
+const { data: a, loading, error, reload } = useFetch(() => api.article(id.value), id)
 
 const segments = computed(() =>
   a.value ? buildSegments(a.value).map((segment, index) => ({ segment, index })) : [],
@@ -26,7 +26,7 @@ const speakerIcon = 'M4 9v6h4l5 4V5L8 9H4Zm12.5-.5a5 5 0 0 1 0 7m2.5-10a9 9 0 0 
 <template>
   <article class="mx-auto max-w-[40rem]">
     <RouterLink to="/news" class="mb-4 inline-block text-sm text-muted hover:text-accent">← 返回新聞列表</RouterLink>
-    <StateMessage :loading="loading" :error="error" />
+    <StateMessage :loading="loading" :error="error" skeleton="article" @retry="reload" />
 
     <template v-if="a">
       <div class="mb-3 flex flex-wrap items-center gap-2 text-xs text-muted">

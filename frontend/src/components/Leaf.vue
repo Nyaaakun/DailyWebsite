@@ -17,7 +17,7 @@ defineProps<{ danger?: boolean }>()
     <div class="relative">
       <div aria-hidden="true" class="absolute inset-x-2 top-4 -bottom-3 -rotate-1 rounded-b-sm bg-surface-2" />
       <div aria-hidden="true" class="absolute inset-x-1 top-4 -bottom-1.5 rounded-b-sm bg-surface shadow-[0_1px_0_var(--border)]" />
-      <div class="relative rounded-b-sm bg-surface shadow-[0_1px_0_var(--border)]">
+      <div class="leaf relative rounded-b-sm bg-surface pt-1 shadow-[0_1px_0_var(--border)]">
         <slot />
       </div>
     </div>

@@ -96,11 +96,11 @@ function close() {
     </div>
 
     <template v-if="showTracked">
-      <StateMessage :loading="!tracked && !trackedError" :error="trackedError" />
+      <StateMessage :loading="!tracked && !trackedError" :error="trackedError" @retry="loadTracked" />
       <TrackedList v-if="tracked" :data="tracked" @open="open" />
     </template>
 
-    <StateMessage v-if="!showTracked" :loading="loading" :error="error" />
+    <StateMessage v-if="!showTracked" :loading="loading && !data" :error="error" skeleton="grid" @retry="reload" />
 
     <template v-if="data && !showTracked">
       <div class="hidden gap-2 lg:grid lg:grid-cols-7">

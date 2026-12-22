@@ -212,6 +212,7 @@ const bell = 'M6 16V11a6 6 0 0 1 12 0v5l2 2H4l2-2ZM10 20a2 2 0 0 0 4 0'
 
     <StateMessage
       :loading="loading && !data"
+      @retry="load"
       :error="error"
       :empty="!!data && !filtered.length"
       :empty-text="past ? '沒有過去的項目。' : '目前沒有符合條件的項目。'"

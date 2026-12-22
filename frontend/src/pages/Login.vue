@@ -1,8 +1,11 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
+import Icon from '../components/Icon.vue'
+import Leaf from '../components/Leaf.vue'
 import LogoMark from '../components/LogoMark.vue'
 import { loginUrl } from '../composables/useAuth'
+import { features } from '../features'
 
 const route = useRoute()
 
@@ -21,37 +24,54 @@ const href = computed(() => {
   const next = typeof route.query.next === 'string' ? route.query.next : '/'
   return loginUrl(next)
 })
+
+// The login card is today's sheet of the desk calendar, like the home page.
+const now = new Date()
+const WEEKDAYS = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六']
+const today = { year: now.getFullYear(), month: `${now.getMonth() + 1} 月`, day: now.getDate(), weekday: WEEKDAYS[now.getDay()] }
 </script>
 
 <template>
-  <div class="mx-auto mt-[8vh] max-w-sm">
-    <div aria-hidden="true" class="flex h-7 items-center justify-around rounded-t-md bg-[var(--binding)] px-10">
-      <span class="size-2.5 rounded-full bg-bg shadow-[inset_0_1px_2px_rgb(0_0_0/0.5)]" />
-      <span class="size-2.5 rounded-full bg-bg shadow-[inset_0_1px_2px_rgb(0_0_0/0.5)]" />
-    </div>
-    <div class="relative">
-      <div aria-hidden="true" class="absolute inset-x-2 top-4 -bottom-3 -rotate-1 rounded-b-sm bg-surface-2" />
-      <div aria-hidden="true" class="absolute inset-x-1 top-4 -bottom-1.5 rounded-b-sm bg-surface shadow-[0_1px_0_var(--border)]" />
-      <section class="leaf relative bg-surface px-7 pt-10 pb-8 text-center shadow-[0_1px_0_var(--border)]">
-        <LogoMark :size="56" class="mx-auto" />
-        <h1 class="mt-4 font-serif text-3xl font-black">Daily</h1>
-        <p class="mt-2 text-sm text-muted">每日新聞與動畫更新</p>
+  <div class="mx-auto mt-[6vh] max-w-sm pb-6">
+    <Leaf>
+      <section class="px-7 pt-6 pb-8">
+        <div class="flex items-baseline justify-between text-sm text-muted">
+          <span>{{ today.year }}</span>
+          <span>{{ today.month }}</span>
+        </div>
+        <p class="text-center font-serif text-[6.5rem] leading-none font-black text-today tabular-nums">{{ today.day }}</p>
+        <p class="mt-1 border-b border-line pb-4 text-center font-serif text-xl font-semibold tracking-[0.3em]">
+          {{ today.weekday }}
+        </p>
 
-        <div v-if="pending" role="status" class="mt-6 rounded-md bg-accent-soft px-4 py-3 text-left text-sm leading-relaxed">
+        <div class="mt-6 flex items-center justify-center gap-3">
+          <LogoMark :size="40" />
+          <h1 class="font-serif text-3xl font-black">Daily</h1>
+        </div>
+        <ul class="mt-4 flex justify-center gap-6 text-sm text-muted">
+          <li v-for="f in features" :key="f.key" class="flex flex-col items-center gap-1">
+            <span class="grid size-10 place-items-center rounded-full bg-accent-soft text-accent">
+              <Icon :d="f.icon" :size="20" />
+            </span>
+            {{ f.label }}
+          </li>
+        </ul>
+
+        <div v-if="pending" role="status" class="mt-6 rounded-md bg-accent-soft px-4 py-3 text-sm leading-relaxed">
           <p class="font-semibold text-accent">申請中</p>
           <p class="mt-1">已送出使用申請。管理者核准後，會寄信到你的 Google 信箱通知你，之後就能用同一個帳號登入。</p>
         </div>
-        <div v-if="deleted" role="status" class="mt-6 rounded-md bg-accent-soft px-4 py-3 text-left text-sm leading-relaxed">
+        <div v-if="deleted" role="status" class="mt-6 rounded-md bg-accent-soft px-4 py-3 text-sm leading-relaxed">
           <p class="font-semibold text-accent">帳號已刪除</p>
           <p class="mt-1">你的帳號和所有相關資料都已刪除。之後想再使用，用 Google 登入會重新送出申請。</p>
         </div>
-        <p v-if="error" role="alert" class="mt-6 rounded-md bg-today-soft px-4 py-3 text-left text-sm leading-relaxed text-today">
+        <p v-if="error" role="alert" class="mt-6 rounded-md bg-today-soft px-4 py-3 text-sm leading-relaxed text-today">
           {{ error }}
         </p>
 
         <a
           :href="href"
-          class="mt-8 flex items-center justify-center gap-3 rounded-full border border-line bg-surface px-5 py-3 font-medium transition hover:bg-surface-2"
+          class="mt-7 flex items-center justify-center gap-3 rounded-full border border-line bg-surface px-5 py-3 font-medium shadow-[0_1px_0_var(--border)] transition hover:border-accent hover:bg-accent-soft/50 focus-visible:border-accent focus-visible:outline-none"
         >
           <svg aria-hidden="true" viewBox="0 0 48 48" class="size-5">
             <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
@@ -61,7 +81,8 @@ const href = computed(() => {
           </svg>
           使用 Google 帳號登入
         </a>
-        <p class="mt-4 text-xs leading-relaxed text-muted">登入後會一直保持登入，你的追蹤清單和評分只有你看得到。</p>      </section>
-    </div>
+        <p class="mt-4 text-center text-xs leading-relaxed text-muted">登入後會一直保持登入，你的追蹤和評分只有你看得到。</p>
+      </section>
+    </Leaf>
   </div>
 </template>
