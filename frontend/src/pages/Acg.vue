@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { api } from '../api/client'
 import type { AcgItem, AcgKind, AcgList } from '../api/types'
 import Icon from '../components/Icon.vue'
+import SearchBox from '../components/SearchBox.vue'
 import StateMessage from '../components/StateMessage.vue'
 import SubscribeButton from '../components/SubscribeButton.vue'
 import { formatShort, mondayIndex, WEEKDAYS } from '../utils/date'
@@ -44,13 +45,21 @@ watch(past, load)
 const kind = ref<AcgKind | null>(null)
 const region = ref<'all' | 'tw' | 'jp'>('all')
 const trackedOnly = ref(false)
+const q = ref('')
+// Matches title, summary, related show, place, platforms, notes and source names; case-insensitive.
+const matches = (i: AcgItem, needle: string) =>
+  [i.title, i.summary, i.related, i.location, i.platforms.join(' '), i.date_note, i.sale_note, KIND_LABEL[i.kind], ...i.sources.map((s) => s.name)]
+    .join('\n')
+    .toLowerCase()
+    .includes(needle)
 
 const filtered = computed(() =>
   (data.value?.items ?? []).filter(
     (i) =>
       (!kind.value || i.kind === kind.value) &&
       (region.value === 'all' || i.region === region.value) &&
-      (!trackedOnly.value || i.is_tracked),
+      (!trackedOnly.value || i.is_tracked) &&
+      (!q.value.trim() || matches(i, q.value.trim().toLowerCase())),
   ),
 )
 
@@ -191,6 +200,8 @@ const bell = 'M6 16V11a6 6 0 0 1 12 0v5l2 2H4l2-2ZM10 20a2 2 0 0 0 4 0'
       <SubscribeButton kind="acg" class="sm:ml-auto" />
     </div>
 
+    <SearchBox v-model="q" placeholder="搜尋名稱、地點、相關作品…" class="mb-3" />
+
     <!-- filters -->
     <div class="mb-3 -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 text-sm no-scrollbar md:mx-0 md:flex-wrap md:px-0">
       <button
@@ -232,7 +243,7 @@ const bell = 'M6 16V11a6 6 0 0 1 12 0v5l2 2H4l2-2ZM10 20a2 2 0 0 0 4 0'
       :loading="loading && !data"
       :error="error"
       :empty="!!data && !filtered.length"
-      :empty-text="past ? '沒有過去的項目。' : '目前沒有符合條件的項目。'"
+      :empty-text="q.trim() ? `找不到「${q.trim()}」相關的項目。` : past ? '沒有過去的項目。' : '目前沒有符合條件的項目。'"
       @retry="load"
     />
 

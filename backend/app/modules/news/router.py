@@ -4,7 +4,7 @@ from sqlmodel import Session
 from app.auth.deps import current_user
 from app.db import get_session
 from app.modules.news import service
-from app.modules.news.schemas import ArticleOut, NewsPageOut
+from app.modules.news.schemas import ArticleOut, ArticleSummaryOut, NewsPageOut
 
 router = APIRouter(prefix="/api/news", tags=["news"], dependencies=[Depends(current_user)])
 
@@ -16,6 +16,15 @@ def list_news(
     session: Session = Depends(get_session),
 ):
     return service.list_days(session, page, days_per_page)
+
+
+@router.get("/search", response_model=list[ArticleSummaryOut])
+def search_news(
+    q: str = Query("", max_length=100),
+    limit: int = Query(30, ge=1, le=50),
+    session: Session = Depends(get_session),
+):
+    return service.search(session, q, limit)
 
 
 @router.get("/{article_id}", response_model=ArticleOut)

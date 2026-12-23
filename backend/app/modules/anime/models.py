@@ -13,6 +13,7 @@ class Anime(SQLModel, table=True):
     last_updated_date: Date = Field(index=True)
     synopsis: str = ""
     official_url: str | None = None
+    image_url: str | None = None
     premiere_date: Date | None = None
     first_seen_date: Date | None = None
     is_tracked: bool = False

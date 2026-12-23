@@ -92,6 +92,7 @@ curl -X POST https://<網站>/api/ingest -H "X-API-Key: <key>" -H "Content-Type:
       "episode": 5,
       "synopsis": "作品簡介",
       "official_url": "https://官方網站",
+      "image_url": "https://官方宣傳圖.jpg",
       "premiere_date": "2026-01-10",
       "platforms": [
         { "name": "巴哈姆特動畫瘋", "url": "https://ani.gamer.com.tw/..." },
@@ -111,13 +112,14 @@ curl -X POST https://<網站>/api/ingest -H "X-API-Key: <key>" -H "Content-Type:
 | `episode` | | 最新集數，數字或文字皆可（例如 `5`、`"12 (完)"`） |
 | `synopsis` | | 作品簡介 |
 | `official_url` | | 官方網站 |
+| `image_url` | | 宣傳圖網址（主視覺或海報），規則和 ACG 的 `image_url` 一樣：必須是 `https://`、直接指向圖片檔（jpg / png / webp / gif / avif），不能是 svg 或網頁。不符合的話網站只會丟掉圖片，其他資料照常匯入。顯示在追蹤清單、全部作品和作品資訊卡。只要給過一次，之後不用重複給 |
 | `premiere_date` | | 首播日期（`YYYY-MM-DD`），用來決定「追蹤清單」的開播季度。沒給的話以第一次匯入的日期推算。只要第一次給過，之後每天不用重複給 |
 | `platforms` | | 台灣可觀看平台，`url` 可為 `null` |
 
 **覆蓋規則**：
 1. 以 `title` 比對，已存在就覆蓋，不存在就新增。
 2. **有提供的欄位才覆蓋，沒提供的欄位保留舊值**。例如第一次給完整資料，之後每天只給 `title` + `episode` 也可以。
-3. **要清空某個欄位，就明確送 `null`**，例如 `"official_url": null`。`episode`、`synopsis`、`official_url`、`premiere_date`、`platforms` 都可以這樣清空。
+3. **要清空某個欄位，就明確送 `null`**，例如 `"official_url": null`。`episode`、`synopsis`、`official_url`、`image_url`、`premiere_date`、`platforms` 都可以這樣清空。
 4. `platforms` 有提供時會整組替換。
 5. 如果匯入的 `date` 比作品目前的最後更新日期還舊，會略過那部作品，不會蓋掉較新的資料。
 6. 「追蹤」和「評分」只能在網站上設定，匯入不會改動。
@@ -201,11 +203,12 @@ curl -X POST https://<網站>/api/ingest -H "X-API-Key: <key>" -H "Content-Type:
 > 完成今日資料整理後，請輸出兩個 UTF-8 JSON 檔案到 `C:\Users\hp\Desktop\DailyWebsite\inbox\`：
 >
 > 1. `news_<今天日期>.json`：`{"type":"news","date":"<今天 YYYY-MM-DD>","international":[5 篇],"tech":[5 篇]}`，每篇包含 `title`、`summary`、`content`（完整內容，段落用空行分隔）、`analysis`（觀點分析）、`sources`（`[{"name","url"}]`，至少一個）。
-> 2. `anime_<昨天日期>.json`：`{"type":"anime","date":"<昨天 YYYY-MM-DD>","items":[...]}`，只列出昨天有更新的作品，每部包含 `title`、`episode`、`synopsis`、`official_url`、`premiere_date`（這一季的首播日期 YYYY-MM-DD；續作如「第二季」請填第二季的首播日）、`platforms`（`[{"name","url"}]`，台灣可觀看平台）。
+> 2. `anime_<昨天日期>.json`：`{"type":"anime","date":"<昨天 YYYY-MM-DD>","items":[...]}`，只列出昨天有更新的作品，每部包含 `title`、`episode`、`synopsis`、`official_url`、`image_url`（官方宣傳圖，規則見下方）、`premiere_date`（這一季的首播日期 YYYY-MM-DD；續作如「第二季」請填第二季的首播日）、`platforms`（`[{"name","url"}]`，台灣可觀看平台）。
 >
 > 規則：
 > - 作品名稱 `title` 必須使用固定寫法（統一使用官方繁體中文名稱，季數固定寫成「第二季」這種格式），同一部作品每次都要一模一樣。
 > - 所有網址（`url`、`image_url`、`official_url`）都必須是 `http://` 或 `https://` 開頭的完整網址，沒有網址就填 `null`。
+> - 動畫宣傳圖 `image_url`：請找官方主視覺或海報，優先用官方網站或官方社群上的圖。網址必須是 `https://` 開頭、直接指向 jpg / png / webp / gif / avif 圖片檔（不是網頁、不是 svg）。不要用短網址、圖床轉貼、搜尋引擎快取或來路不明的網站。找不到合適的就不要送這個欄位（送 `null` 會清掉已經有的圖）。
 > - 只輸出純 JSON，不要加註解或 Markdown。
 > - 格式範例見 `C:\Users\hp\Desktop\DailyWebsite\docs\examples\`。
 

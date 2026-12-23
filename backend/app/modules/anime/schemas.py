@@ -1,9 +1,9 @@
 from datetime import date as Date
 from typing import Annotated
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
-from app.urls import WebUrl
+from app.urls import WebUrl, check_image_url
 from app.inputs import InputModel
 
 
@@ -17,8 +17,18 @@ class AnimeItemIn(InputModel):
     episode: Annotated[str, Field(max_length=50)] | int | None = ""
     synopsis: str | None = Field(default="", max_length=5000)
     official_url: WebUrl | None = None
+    image_url: str | None = None
     premiere_date: Date | None = None
     platforms: list[PlatformIn] | None = []
+
+    @field_validator("image_url")
+    @classmethod
+    def _image(cls, v: str | None) -> str | None:
+        # A bad image link only drops the image; it must not fail the whole file.
+        try:
+            return check_image_url(v) if v else None
+        except ValueError:
+            return None
 
 
 class AnimeIngest(InputModel):
@@ -41,6 +51,7 @@ class AnimeCardOut(BaseModel):
     is_tracked: bool
     is_stale: bool
     rating: int | None = None
+    image_url: str | None = None
 
 
 class AnimeDetailOut(BaseModel):
@@ -51,6 +62,7 @@ class AnimeDetailOut(BaseModel):
     last_updated_date: Date
     synopsis: str
     official_url: str | None
+    image_url: str | None = None
     premiere_date: Date | None
     start_season: str
     is_tracked: bool

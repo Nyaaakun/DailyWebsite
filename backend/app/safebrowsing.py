@@ -179,6 +179,7 @@ def scan_database(session, remove: bool = False) -> dict:
             add(f"{label}（來源 {s.name}）", s.url, lambda s=s: session.delete(s))
     for a in session.exec(select(Anime)).all():
         add(f"動畫 {a.title}", a.official_url, lambda a=a: setattr(a, "official_url", None))
+        add(f"動畫 {a.title}（宣傳圖）", a.image_url, lambda a=a: setattr(a, "image_url", None))
         for p in a.platforms:
             add(f"動畫 {a.title}（{p.name}）", p.url, lambda p=p: setattr(p, "url", None))
     for i in session.exec(select(AcgItem)).all():

@@ -1,14 +1,17 @@
 <script setup lang="ts">
-import { computed } from 'vue'
-import { useRoute } from 'vue-router'
+import { computed, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { api } from '../api/client'
+import type { ArticleSummary } from '../api/types'
 import Icon from '../components/Icon.vue'
+import SearchBox from '../components/SearchBox.vue'
 import StateMessage from '../components/StateMessage.vue'
 import SubscribeButton from '../components/SubscribeButton.vue'
 import { useFetch } from '../composables/useFetch'
-import { mondayIndex } from '../utils/date'
+import { formatLong, mondayIndex } from '../utils/date'
 
 const route = useRoute()
+const router = useRouter()
 const page = computed(() => Math.max(1, Number(route.query.page) || 1))
 const { data, loading, error, reload } = useFetch(() => api.newsPage(page.value), page)
 
@@ -23,16 +26,96 @@ const dayOf = (iso: string) => Number(iso.slice(8))
 const monthOf = (iso: string) => `${Number(iso.slice(5, 7))} 月`
 const weekdayOf = (iso: string) => WEEKDAYS[mondayIndex(iso)]
 
+// Search: what is typed goes into ?q= after a short pause, so results survive going into an article and back.
+const text = ref(String(route.query.q ?? ''))
+const query = computed(() => String(route.query.q ?? '').trim())
+let timer: number | undefined
+watch(text, (v) => {
+  clearTimeout(timer)
+  timer = window.setTimeout(() => router.replace({ query: v.trim() ? { q: v.trim() } : {} }), 300)
+})
+watch(query, (q) => { if (q !== text.value.trim()) text.value = q })
+
+const results = ref<ArticleSummary[] | null>(null)
+const searching = ref(false)
+const searchError = ref<string | null>(null)
+let requestId = 0
+async function search() {
+  const q = query.value
+  if (!q) return void (results.value = null)
+  const my = ++requestId
+  searching.value = true
+  searchError.value = null
+  try {
+    const r = await api.searchNews(q)
+    if (my === requestId) results.value = r
+  } catch (e) {
+    if (my === requestId) searchError.value = e instanceof Error ? e.message : String(e)
+  } finally {
+    if (my === requestId) searching.value = false
+  }
+}
+watch(query, search, { immediate: true })
+
+// Splits a title around the search words so they can be highlighted.
+function parts(title: string) {
+  const needle = query.value.toLowerCase()
+  const i = title.toLowerCase().indexOf(needle)
+  if (!needle || i < 0) return [{ text: title, hit: false }]
+  return [
+    { text: title.slice(0, i), hit: false },
+    { text: title.slice(i, i + needle.length), hit: true },
+    { text: title.slice(i + needle.length), hit: false },
+  ].filter((p) => p.text)
+}
+const LABEL = { international: '國際', tech: '科技' } as const
+
 const prev = 'M15 6l-6 6 6 6'
 const next = 'M9 6l6 6-6 6'
 </script>
 
 <template>
   <div class="mx-auto max-w-[56rem]">
-    <div class="mb-6 flex items-center justify-between gap-3">
+    <div class="mb-6 flex flex-wrap items-center gap-3">
       <h1 class="font-serif text-2xl font-semibold md:text-3xl">新聞</h1>
-      <SubscribeButton kind="news" />
+      <SubscribeButton kind="news" class="ml-auto" />
+      <SearchBox v-model="text" placeholder="搜尋新聞標題或內容…" class="w-full" />
     </div>
+
+    <!-- search results replace the timeline while there is a query -->
+    <template v-if="query">
+      <p class="mb-3 text-sm text-muted">
+        <template v-if="searching && !results">搜尋中…</template>
+        <template v-else-if="results">「{{ query }}」找到 {{ results.length }} 篇<template v-if="results.length >= 30">（只列出最相關的 30 篇）</template></template>
+      </p>
+      <StateMessage :error="searchError" :empty="!!results && !results.length && !searching" :empty-text="`找不到「${query}」相關的新聞`" @retry="search" />
+      <ul v-if="results?.length" class="divide-y divide-line rounded-lg bg-surface px-5 shadow-[0_1px_0_var(--border)] transition-opacity md:px-6" :class="searching && 'opacity-50'">
+        <li v-for="a in results" :key="a.id">
+          <RouterLink :to="`/news/${a.id}`" :title="a.title" class="group flex gap-4 py-4">
+            <div class="min-w-0 flex-1">
+              <p class="flex items-center gap-2 text-xs text-muted">
+                <span class="font-medium text-accent">{{ LABEL[a.category] }}</span>{{ formatLong(a.date) }}
+              </p>
+              <p class="mt-1 line-clamp-2 font-serif text-[16.5px] leading-snug font-semibold transition-colors group-hover:text-accent">
+                <template v-for="(p, j) in parts(a.title)" :key="j"><mark v-if="p.hit" class="rounded-sm bg-accent-soft px-0.5 text-accent">{{ p.text }}</mark><template v-else>{{ p.text }}</template></template>
+              </p>
+              <p class="mt-1 line-clamp-2 text-sm leading-relaxed text-muted">{{ a.summary }}</p>
+            </div>
+            <img
+              v-if="a.image_url"
+              :src="a.image_url"
+              alt=""
+              loading="lazy"
+              referrerpolicy="no-referrer"
+              class="mt-0.5 size-[4.25rem] shrink-0 rounded bg-surface-2 object-cover"
+              @error="($event.target as HTMLImageElement).remove()"
+            />
+          </RouterLink>
+        </li>
+      </ul>
+    </template>
+
+    <template v-else>
 
     <StateMessage
       :loading="loading && !data"
@@ -107,5 +190,6 @@ const next = 'M9 6l6 6-6 6'
         class="inline-flex items-center gap-1 rounded-full border border-line bg-surface px-4 py-1.5 transition hover:border-accent hover:text-accent"
       >較舊<Icon :d="next" :size="14" /></RouterLink>
     </nav>
+    </template>
   </div>
 </template>

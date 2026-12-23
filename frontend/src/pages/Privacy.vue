@@ -81,6 +81,9 @@ const ICONS = {
       <p class="mt-2 text-[15px]">
         網站在 <strong>Vercel</strong>，資料庫在 <strong>Neon</strong>，通知信由 <strong>Gmail</strong> 寄出。這些服務只負責存放和傳送。
       </p>
+      <p class="mt-2 text-[15px]">
+        新聞、動畫和 ACG 的圖片會直接從原網站載入，那些網站會看到你的 <strong>IP 位址</strong>，但不會知道你在本站的帳號或瀏覽的頁面。
+      </p>
     </section>
 
     <section class="mt-6 border-t border-line pt-5">

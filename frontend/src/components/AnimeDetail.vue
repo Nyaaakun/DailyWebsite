@@ -12,9 +12,11 @@ const emit = defineEmits<{ close: []; changed: [] }>()
 const anime = ref<AnimeDetail | null>(null)
 const error = ref<string | null>(null)
 const saving = ref(false)
+const imageBroken = ref(false)
 
 async function load() {
   anime.value = null
+  imageBroken.value = false
   error.value = null
   try {
     anime.value = await api.anime(props.id)
@@ -102,6 +104,17 @@ const close = 'M6 6l12 12M18 6 6 18'
         </div>
 
         <template v-else>
+          <!-- key visual, shown whole over a blurred copy of itself -->
+          <div v-if="anime.image_url && !imageBroken" class="relative -mx-5 -mt-5 mb-5 h-56 overflow-hidden bg-surface-2 md:-mx-7 md:-mt-6 md:h-64">
+            <img :src="anime.image_url" alt="" aria-hidden="true" referrerpolicy="no-referrer" class="absolute inset-0 size-full scale-110 object-cover opacity-60 blur-xl" />
+            <img
+              :src="anime.image_url"
+              :alt="`${anime.title} 宣傳圖`"
+              referrerpolicy="no-referrer"
+              class="relative size-full object-contain"
+              @error="imageBroken = true"
+            />
+          </div>
           <h2 class="font-serif text-2xl leading-snug font-bold">{{ anime.title }}</h2>
 
           <dl class="mt-4 grid grid-cols-3 divide-x divide-line rounded-lg bg-surface-2/60 text-center">

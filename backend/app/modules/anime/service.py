@@ -44,6 +44,8 @@ def ingest_anime(session: Session, payload: AnimeIngest) -> int:
             anime.synopsis = item.synopsis or ""
         if "official_url" in sent:
             anime.official_url = item.official_url
+        if "image_url" in sent:
+            anime.image_url = item.image_url
         if "premiere_date" in sent:
             anime.premiere_date = item.premiere_date
         if "platforms" in sent:
@@ -177,6 +179,7 @@ def _by_season(items: list[Anime], tracked: set[int], ratings: dict[int, int | N
                     is_tracked=a.id in tracked,
                     is_stale=False,
                     rating=ratings.get(a.id),
+                    image_url=a.image_url,
                 )
                 for a in sorted(groups[(year, q)], key=key)
             ],
@@ -225,6 +228,7 @@ def to_detail(a: Anime, state: UserAnime | None, stats: tuple[float | None, int]
         last_updated_date=a.last_updated_date,
         synopsis=a.synopsis,
         official_url=a.official_url,
+        image_url=a.image_url,
         premiere_date=a.premiere_date,
         start_season=season_label(start_date(a)),
         is_tracked=bool(state and state.is_tracked),

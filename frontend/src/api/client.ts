@@ -1,6 +1,6 @@
 import { forgetUser } from '../composables/useAuth'
 import { router } from '../router'
-import type { AccessRequest, AcgItem, AcgList, AlertLevel, AllowedEmail, Maintenance, AnimeDetail, Subscriptions, SubscriptionKind, AnimeSearchItem, Article, NewsPage, Schedule, Slide, Tracked } from './types'
+import type { AccessRequest, AcgItem, AcgList, AlertLevel, AllowedEmail, Maintenance, AnimeDetail, Subscriptions, SubscriptionKind, AnimeSearchItem, Article, ArticleSummary, NewsPage, Schedule, Slide, Tracked } from './types'
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(path, {
@@ -30,6 +30,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 export const api = {
   digest: () => request<{ slides: Slide[] }>('/api/digest/today'),
   newsPage: (page = 1) => request<NewsPage>(`/api/news?page=${page}`),
+  searchNews: (q: string) => request<ArticleSummary[]>(`/api/news/search?q=${encodeURIComponent(q)}`),
   article: (id: number | string) => request<Article>(`/api/news/${id}`),
   schedule: () => request<Schedule>('/api/anime/schedule'),
   anime: (id: number | string) => request<AnimeDetail>(`/api/anime/${id}`),

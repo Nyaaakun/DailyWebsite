@@ -38,6 +38,7 @@ export interface AnimeCard {
   last_updated_date: string
   is_tracked: boolean
   is_stale: boolean
+  image_url?: string | null
   rating?: number | null
 }
 
@@ -49,6 +50,7 @@ export interface AnimeDetail {
   last_updated_date: string
   synopsis: string
   official_url: string | null
+  image_url: string | null
   premiere_date: string | null
   start_season: string
   is_tracked: boolean

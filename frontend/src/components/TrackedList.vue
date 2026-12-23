@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { Tracked } from '../api/types'
-import AnimeCard from './AnimeCard.vue'
+import AnimePoster from './AnimePoster.vue'
 
 // mode "tracked": your tracked shows with ratings; mode "all": every show, tracked ones marked blue.
 const props = defineProps<{ data: Tracked; mode?: 'tracked' | 'all' }>()
@@ -64,14 +64,14 @@ const average = computed(() =>
             </div>
           </div>
 
-          <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-            <AnimeCard v-for="i in s.items" :key="i.id" :item="i" :show-rating="!all" :plain="!all" @open="$emit('open', $event)" />
+          <div class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+            <AnimePoster v-for="i in s.items" :key="i.id" :item="i" :show-rating="!all" :marked="all" @open="$emit('open', $event)" />
           </div>
         </li>
       </ol>
 
       <p class="mt-2 text-xs leading-relaxed text-muted md:pl-[6.5rem]">
-        <template v-if="all">列出曾經匯入的所有作品（包含週期表已隱藏的），依開始播放季度排列（最新在上），同一季依首播日排序。淺藍底的是你追蹤的作品。</template>
+        <template v-if="all">列出曾經匯入的所有作品（包含週期表已隱藏的），依開始播放季度排列（最新在上），同一季依首播日排序。藍框、右上角有書籤的是你追蹤的作品。</template>
         <template v-else>依開始播放季度排列（最新在上），同一季依評價高低排序，未評價的排在最後。</template>
         季度以首播日判斷；沒有首播日的作品，以第一次匯入的日期推算。
       </p>

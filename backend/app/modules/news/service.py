@@ -1,6 +1,6 @@
 from datetime import date as Date
 
-from sqlmodel import Session, col, delete, func, select
+from sqlmodel import Session, col, delete, func, or_, select
 
 from app.modules.news.models import NewsArticle, NewsSource
 from app.modules.news.schemas import (
@@ -70,6 +70,25 @@ def list_days(session: Session, page: int, days_per_page: int) -> NewsPageOut:
 
     total_pages = max(1, -(-total_days // days_per_page))
     return NewsPageOut(days=days, page=page, total_pages=total_pages)
+
+
+def search(session: Session, q: str, limit: int) -> list[ArticleSummaryOut]:
+    """Articles whose title, summary or body contains `q`, newest first; title matches rank higher."""
+    from app.inputs import one_line
+
+    q = one_line(q)
+    if not q:
+        return []
+    # Escape LIKE wildcards so "%" or "_" typed in the search box match literally.
+    pattern = "%" + q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+    like = lambda c: col(c).ilike(pattern, escape="\\")  # noqa: E731
+    rows = session.exec(
+        select(NewsArticle)
+        .where(or_(like(NewsArticle.title), like(NewsArticle.summary), like(NewsArticle.content)))
+        .order_by(like(NewsArticle.title).desc(), col(NewsArticle.date).desc(), NewsArticle.category, NewsArticle.order)
+        .limit(limit)
+    ).all()
+    return [_summary(a) for a in rows]
 
 
 def latest_day(session: Session) -> NewsDayOut | None:
