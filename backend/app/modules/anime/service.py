@@ -111,6 +111,7 @@ def known(session: Session) -> list[dict]:
             "title": a.title,
             "last_updated_date": a.last_updated_date,
             "premiere_date": a.premiere_date,
+            "image_url": a.image_url,
             "has_image": bool(a.image_url),
             "has_official_url": bool(a.official_url),
             "platforms": [{"name": p.name, "has_url": bool(p.url)} for p in a.platforms],

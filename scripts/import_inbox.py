@@ -31,8 +31,76 @@ log = logging.getLogger("import_inbox")
 MAX_BYTES = 4 * 1024 * 1024  # Vercel rejects request bodies over 4.5 MB
 MAX_NOTIFY_ATTEMPTS = 6
 TIMEOUT = 120
-STATE_MAX_AGE = 20 * 3600  # refresh acg_items.json at least this often
+STATE_MAX_AGE = 20 * 3600  # refresh the state files at least this often
 KEEP_DAYS = {"processed": 30, "failed": 90}
+
+# Picture checks: a link only counts if a browser on our site could actually show it.
+IMAGE_TIMEOUT = 15
+IMAGE_RECHECK = {True: 7 * 86400, False: 86400}  # good pictures are re-tested weekly, bad ones daily
+BROWSER_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36"
+IMAGE_MAGIC = (b"\xff\xd8\xff", b"\x89PNG", b"GIF8", b"RIFF", b"\x00\x00\x00")  # jpg png gif webp avif
+
+
+def image_problem(url: str) -> str | None:
+    """None if the picture loads; otherwise a short reason in Chinese."""
+    req = urllib.request.Request(url, headers={"User-Agent": BROWSER_UA, "Accept": "image/avif,image/webp,image/*,*/*;q=0.8"})
+    try:
+        with urllib.request.urlopen(req, timeout=IMAGE_TIMEOUT) as res:
+            ctype = (res.headers.get("Content-Type") or "").split(";")[0].strip().lower()
+            corp = (res.headers.get("Cross-Origin-Resource-Policy") or "").strip().lower()
+            head = res.read(16)
+    except urllib.error.HTTPError as e:
+        return f"HTTP {e.code}"
+    except Exception as e:  # network errors, timeouts, bad URLs
+        return f"連不上（{type(e).__name__}）"
+    if corp in ("same-origin", "same-site"):
+        return "官網只准自己的網站使用這張圖（Cross-Origin-Resource-Policy）"
+    if not ctype.startswith("image/") and not head.startswith(IMAGE_MAGIC):
+        return f"不是圖片（{ctype or '沒有標示類型'}）"
+    if ctype == "image/svg+xml":
+        return "是 svg，網站不接受"
+    return None
+
+
+class ImageChecker:
+    """Caches results in inbox/state/image_check.json so each link is fetched at most daily/weekly."""
+
+    def __init__(self) -> None:
+        self.file = settings.inbox_dir / "state" / "image_check.json"
+        try:
+            self.cache: dict = json.loads(self.file.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            self.cache = {}
+
+    def problem(self, url: str) -> str | None:
+        hit = self.cache.get(url)
+        if hit and time.time() - hit["at"] < IMAGE_RECHECK[hit["problem"] is None]:
+            return hit["problem"]
+        p = image_problem(url)
+        self.cache[url] = {"problem": p, "at": int(time.time())}
+        return p
+
+    def save(self) -> None:
+        week = time.time() - 30 * 86400
+        self.cache = {u: v for u, v in self.cache.items() if v["at"] > week}
+        self.file.parent.mkdir(parents=True, exist_ok=True)
+        self.file.write_text(json.dumps(self.cache, ensure_ascii=False, indent=1), encoding="utf-8")
+
+
+def drop_bad_images(data: dict, checker: ImageChecker) -> list[str]:
+    """Remove picture links that would not show on the site, before the file is uploaded.
+
+    The field is removed rather than set to null, so a picture the site already has is kept.
+    """
+    dropped = []
+    for item in data.get("items") or []:
+        url = item.get("image_url") if isinstance(item, dict) else None
+        if isinstance(url, str) and url.strip():
+            p = checker.problem(url.strip())
+            if p:
+                del item["image_url"]
+                dropped.append(f"{item.get('title') or item.get('id')}：{p}\n  {url}")
+    return dropped
 
 
 class Stop(Exception):
@@ -95,14 +163,29 @@ def upload(path: Path) -> bool:
         report("error", "匯入檔案太大", f"{path.name}：{len(raw)} bytes，上限 {MAX_BYTES} bytes。檔案已移到 inbox/failed。")
         return False
     try:
-        json.loads(raw.decode("utf-8-sig"))
+        data = json.loads(raw.decode("utf-8-sig"))
     except (UnicodeDecodeError, ValueError) as e:
         log.error("Invalid JSON in %s: %s", path.name, e)
         move(path, "failed")
         report("error", "匯入檔案不是正確的 JSON", f"{path.name}：{e}\n檔案已移到 inbox/failed。")
         return False
 
-    status, body = post("/api/ingest", raw.decode("utf-8-sig").encode("utf-8"), f"inbox:{path.name}")
+    payload = raw.decode("utf-8-sig").encode("utf-8")
+    if isinstance(data, dict) and data.get("type") in ("acg", "anime", "anime_info"):
+        checker = ImageChecker()
+        dropped = drop_bad_images(data, checker)
+        checker.save()
+        if dropped:
+            payload = json.dumps(data, ensure_ascii=False).encode("utf-8")
+            log.warning("%s: %d picture link(s) dropped before upload", path.name, len(dropped))
+            report(
+                "warning",
+                "匯入前拿掉了顯示不出來的宣傳圖",
+                f"{path.name}：下列圖片在網站上會顯示不出來，已從檔案拿掉（網站上原有的圖不受影響），其他資料照常匯入。\n\n"
+                + "\n".join(dropped)[:15000],
+            )
+
+    status, body = post("/api/ingest", payload, f"inbox:{path.name}")
     check_status(status, body)
     if status == 422:
         log.error("Failed to import %s: %s", path.name, body.get("detail"))
@@ -150,12 +233,56 @@ def state_stale(kind: str | None = None) -> bool:
     )
 
 
+def uploaded_image_urls() -> dict[str, str]:
+    """Latest picture link per title from the anime files already uploaded (processed/ keeps 30 days).
+
+    Fallback for a server that does not send image_url in /api/ingest/anime-items yet.
+    """
+    urls: dict[str, str] = {}
+    for f in sorted((settings.inbox_dir / "processed").glob("*anime*.json")):
+        try:
+            data = json.loads(f.read_text(encoding="utf-8-sig"))
+        except (OSError, ValueError):
+            continue
+        for item in data.get("items") or []:
+            if isinstance(item, dict) and isinstance(item.get("image_url"), str) and item.get("title"):
+                urls[item["title"]] = item["image_url"]
+    return urls
+
+
+def anime_state(items: list[dict]) -> list[dict]:
+    """Only shows still on the schedule (updated within ANIME_HIDE_AFTER_DAYS), with pictures actually tested.
+
+    has_image is true only if the picture would really show on the site; image_broken marks a link that
+    exists but fails (missing, not a picture, or the host forbids other sites from showing it).
+    """
+    cutoff = (datetime.now().date().toordinal() - settings.anime_hide_after_days)
+    recent = [i for i in items if datetime.fromisoformat(str(i["last_updated_date"])).date().toordinal() >= cutoff]
+    fallback = None
+    checker = ImageChecker()
+    for i in recent:
+        url = i.pop("image_url", None)
+        if url is None and i.get("has_image"):
+            fallback = fallback if fallback is not None else uploaded_image_urls()
+            url = fallback.get(i["title"])
+        problem = checker.problem(url) if url else None
+        i["has_image"] = bool(url) and problem is None
+        i["image_broken"] = bool(url) and problem is not None
+        if problem:
+            i["image_problem"] = problem
+    checker.save()
+    return recent
+
+
 def refresh_state(kind: str) -> None:
     status, body = post(STATES[kind], method="GET")
     check_status(status, body)
+    items = body.get("items", [])
+    if kind == "anime":
+        items = anime_state(items)
     f = state_file(kind)
     f.parent.mkdir(parents=True, exist_ok=True)
-    data = {"updated_at": datetime.now().isoformat(timespec="seconds"), "items": body.get("items", [])}
+    data = {"updated_at": datetime.now().isoformat(timespec="seconds"), "items": items}
     tmp = f.with_suffix(".tmp")
     tmp.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
     tmp.replace(f)
