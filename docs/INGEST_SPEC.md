@@ -259,7 +259,7 @@ curl -X POST https://<網站>/api/ingest -H "X-API-Key: <key>" -H "Content-Type:
 > **步驟**
 > 1. 先讀 `C:\Users\hp\Desktop\DailyWebsite\inbox\state\acg_items.json`，裡面是網站上目前所有項目的 `id`、名稱、日期、售票日期（`sale_on`）、狀態、`has_image`（是否已有**實際顯示得出來**的宣傳圖）和 `image_broken`（有圖片網址但顯示不出來，原因寫在 `image_problem`）。檔案不存在就當作還沒有任何項目。
 > 2. 上網搜尋最新消息（官方網站、片商、出版社、遊戲公司、活動官網、巴哈姆特 GNN、4Gamers 等）。
-> 3. 只輸出**新的項目**，以及**跟之前送過的內容不一樣的項目**（日期改了、延期、取消、公布售票日期、新增地點或平台等）。沒有任何新項目或變動時，不要產生檔案。
+> 3. 只輸出**新的項目**，以及**跟之前送過的內容不一樣的項目**（日期改了、延期、取消、公布售票日期、新增地點或平台等），以及**這次找到新宣傳圖**的項目（`has_image` 為 `false` 的舊項目）。沒有任何新項目或變動時，不要產生檔案。
 >
 > **規則**
 > - `id`：已經送過的項目一定要沿用原本的 `id`。新項目用 `<kind>-<英文或拼音簡稱>-<tw|jp>`，只用小寫英數字和 `-`，例如 `movie-chainsawman-reze-tw`。
@@ -268,7 +268,7 @@ curl -X POST https://<網站>/api/ingest -H "X-API-Key: <key>" -H "Content-Type:
 > - 展覽活動要給 `starts_on`、`ends_on`、`location`；演唱會要給 `starts_on`、`location`（多天場次加 `ends_on`）；有公布售票或預購日期就給 `sale_on`，時間和售票平台寫在 `sale_note`（有多階段預購時給最近一個還沒到的日期，過了再更新成下一個）；遊戲要給 `platforms`，有中文版就在 `summary` 註明。
 > - `related` 寫相關動畫的名稱，寫法跟動畫匯入檔的 `title` 一樣（官方繁體中文名稱，季數寫成「第二季」）。
 > - `title`、`summary` 用繁體中文，`summary` 一兩句就好。
-> - 宣傳圖 `image_url`：新項目和 `has_image` 為 `false` 的項目（包含 `image_broken` 為 `true` 的），請找官方宣傳圖（主視覺、海報、遊戲 key art、書封），優先用官方網站、官方社群、出版社或片商頁面上的圖。網址必須是 `https://` 開頭、直接指向 jpg / png / webp / gif / avif 圖片檔（不是網頁、不是 svg）。檔案不要超過 2 MB，優先用官網的分享圖（網頁 `og:image`，通常 1200×630）而不是原尺寸主視覺。不要用短網址、圖床轉貼、搜尋引擎快取或來路不明的網站。找不到合適的就填 `null`。已經有圖的項目不用再送 `image_url`。`image_broken` 為 `true` 的項目，原本那張圖網站顯示不出來（例如檔案太大，或官網禁止其他網站引用），請換**另一個網站**或更小的圖。
+> - 宣傳圖 `image_url`：新項目和 `has_image` 為 `false` 的項目（包含 `image_broken` 為 `true` 的），請找官方宣傳圖（主視覺、海報、遊戲 key art、書封），優先用官方網站、官方社群、出版社或片商頁面上的圖。網址必須是 `https://` 開頭、直接指向 jpg / png / webp / gif / avif 圖片檔（不是網頁、不是 svg）。檔案不要超過 2 MB，優先用官網的分享圖（網頁 `og:image`，通常 1200×630）而不是原尺寸主視覺。不要用短網址、圖床轉貼、搜尋引擎快取或來路不明的網站。找不到合適的就填 `null`。已經有圖的項目不用再送 `image_url`。`image_broken` 為 `true` 的項目，原本那張圖網站顯示不出來（例如檔案太大，或官網禁止其他網站引用），請換**另一個網站**或更小的圖。舊項目只換圖時，只要送 `id`、`kind`、`title` 和 `image_url`，其他欄位不送就會保留原本的內容。
 > - 每個項目至少一個 `sources`；所有網址都用 `https://` 開頭的完整網址（`http://` 會被自動改成 `https://`），只用官方或知名媒體的網址，不要用短網址或轉址連結，沒有就填 `null`。
 > - 只輸出純 JSON，不要加註解或 Markdown。
 
