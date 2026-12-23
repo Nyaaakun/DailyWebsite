@@ -9,7 +9,8 @@ each file and then prepares the subscriber emails.
   anything else       -> left in inbox/ and retried on the next run
 
 It also keeps inbox/state/acg_items.json (the site's current ACG items, so Claude
-Schedule can reuse their ids) and deletes old files from processed/ and failed/.
+Schedule can reuse their ids) and inbox/state/anime_items.json (every show with what
+it is missing, for anime_info backfills) and deletes old files from processed/ and failed/.
 """
 import json
 import logging
@@ -134,25 +135,31 @@ def retry_notify(pending: Path) -> None:
     pending.unlink(missing_ok=True)
 
 
-def state_file() -> Path:
-    return settings.inbox_dir / "state" / "acg_items.json"
+# Lists of what the site already has, kept in inbox/state/ for Claude Schedule to read.
+STATES = {"acg": "/api/ingest/acg-items", "anime": "/api/ingest/anime-items"}
 
 
-def state_stale() -> bool:
-    f = state_file()
-    return not f.exists() or time.time() - f.stat().st_mtime > STATE_MAX_AGE
+def state_file(kind: str) -> Path:
+    return settings.inbox_dir / "state" / f"{kind}_items.json"
 
 
-def refresh_state() -> None:
-    status, body = post("/api/ingest/acg-items", method="GET")
+def state_stale(kind: str | None = None) -> bool:
+    kinds = [kind] if kind else list(STATES)
+    return any(
+        not (f := state_file(k)).exists() or time.time() - f.stat().st_mtime > STATE_MAX_AGE for k in kinds
+    )
+
+
+def refresh_state(kind: str) -> None:
+    status, body = post(STATES[kind], method="GET")
     check_status(status, body)
-    f = state_file()
+    f = state_file(kind)
     f.parent.mkdir(parents=True, exist_ok=True)
     data = {"updated_at": datetime.now().isoformat(timespec="seconds"), "items": body.get("items", [])}
     tmp = f.with_suffix(".tmp")
     tmp.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
     tmp.replace(f)
-    log.info("ACG state refreshed (%d items)", len(data["items"]))
+    log.info("%s state refreshed (%d items)", kind, len(data["items"]))
 
 
 def prune() -> None:
@@ -186,15 +193,16 @@ def main() -> int:
 
     prune()
     try:
-        acg = False
+        touched: set[str] = set()
         for path in files:
-            acg = acg or path.name.lower().startswith("acg")
+            touched |= {k for k in STATES if path.name.lower().startswith(k)}
             if upload(path):
                 pending.write_text("0")
         if pending.exists():
             retry_notify(pending)
-        if acg or state_stale():
-            refresh_state()
+        for kind in STATES:
+            if kind in touched or state_stale(kind):
+                refresh_state(kind)
     except Stop as e:
         log.error("Stopped: %s", e)
         return 1
