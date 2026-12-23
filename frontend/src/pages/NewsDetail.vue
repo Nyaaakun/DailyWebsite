@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import { api } from '../api/client'
 import Icon from '../components/Icon.vue'
+import Leaf from '../components/Leaf.vue'
 import SpeakText from '../components/SpeakText.vue'
 import StateMessage from '../components/StateMessage.vue'
 import { useFetch } from '../composables/useFetch'
@@ -20,82 +21,138 @@ const segments = computed(() =>
 const ofKind = (...kinds: string[]) => segments.value.filter((s) => kinds.includes(s.segment.kind))
 
 const readingThis = computed(() => speech.active && speech.article?.id === a.value?.id)
+
+// Shown under each source name so the destination is visible before clicking.
+function host(url: string) {
+  try {
+    return new URL(url).hostname.replace(/^www\./, '')
+  } catch {
+    return url
+  }
+}
+
+const CATEGORY = {
+  international: { label: '國際新聞', icon: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM3 12h18M12 3c2.5 2.7 3.5 5.7 3.5 9s-1 6.3-3.5 9c-2.5-2.7-3.5-5.7-3.5-9s1-6.3 3.5-9Z' },
+  tech: { label: '科技新聞', icon: 'M7 7h10v10H7zM10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4' },
+} as const
+const prevIcon = 'M15 6l-6 6 6 6'
+const nextIcon = 'M9 6l6 6-6 6'
+const outIcon = 'M14 4h6v6M20 4l-9 9M18 14v5H5V6h5'
+const bulbIcon = 'M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.4 1 1.1 1 1.9V16h5v-.2c0-.8.4-1.5 1-1.9A6 6 0 0 0 12 3Z'
 const speakerIcon = 'M4 9v6h4l5 4V5L8 9H4Zm12.5-.5a5 5 0 0 1 0 7m2.5-10a9 9 0 0 1 0 13'
 </script>
 
 <template>
-  <article class="mx-auto max-w-[40rem]">
-    <RouterLink to="/news" class="mb-4 inline-block text-sm text-muted hover:text-accent">← 返回新聞列表</RouterLink>
+  <article class="mx-auto max-w-[44rem]">
+    <RouterLink to="/news" class="mb-4 inline-flex items-center gap-1 text-sm text-muted transition-colors hover:text-accent">
+      <Icon :d="prevIcon" :size="15" />新聞列表
+    </RouterLink>
     <StateMessage :loading="loading" :error="error" skeleton="article" @retry="reload" />
 
     <template v-if="a">
-      <div class="mb-3 flex flex-wrap items-center gap-2 text-xs text-muted">
-        <span class="rounded-full bg-accent-soft px-2 py-0.5 font-medium text-accent">
-          {{ a.category === 'international' ? '國際新聞' : '科技新聞' }}
-        </span>
-        {{ formatLong(a.date) }}
-        <button
-          v-if="speech.supported"
-          type="button"
-          class="ml-auto flex items-center gap-1.5 rounded-full border border-accent px-3 py-1 text-sm font-medium text-accent hover:bg-accent-soft"
-          @click="start(a)"
-        >
-          <Icon :d="speakerIcon" :size="16" />
-          {{ readingThis ? '從頭朗讀' : '朗讀' }}
-        </button>
-      </div>
+      <Leaf>
+        <div class="px-5 pt-6 pb-8 sm:px-10 sm:pt-8 md:px-14 md:pb-12">
+          <!-- section, date and position in the day; read-aloud on the right -->
+          <div class="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
+            <span class="flex items-center gap-1.5 font-semibold text-accent">
+              <Icon :d="CATEGORY[a.category].icon" :size="16" />{{ CATEGORY[a.category].label }}
+            </span>
+            <span class="text-muted">{{ formatLong(a.date) }}</span>
+            <span class="text-muted">第 {{ a.order }} 則</span>
+            <button
+              v-if="speech.supported"
+              type="button"
+              class="ml-auto flex items-center gap-1.5 rounded-full bg-accent px-4 py-1.5 font-medium text-on-accent shadow-sm transition hover:opacity-90"
+              @click="start(a)"
+            >
+              <Icon :d="speakerIcon" :size="16" />
+              {{ readingThis ? '從頭朗讀' : '朗讀' }}
+            </button>
+          </div>
 
-      <h1 class="mb-5 font-serif text-2xl leading-snug font-semibold md:text-[2rem]">
-        <SpeakText v-for="s in ofKind('title')" :key="s.index" :article-id="a.id" :segment="s.segment" :index="s.index" />
-      </h1>
-      <img v-if="a.image_url" :src="a.image_url" alt="" class="mb-6 w-full rounded-lg object-cover" />
-      <p v-if="a.summary.trim()" class="mb-6 border-l-2 border-accent pl-4 text-muted">{{ a.summary }}</p>
+          <h1 class="mt-4 font-serif text-[1.75rem] leading-[1.35] font-bold md:text-[2.25rem]">
+            <SpeakText v-for="s in ofKind('title')" :key="s.index" :article-id="a.id" :segment="s.segment" :index="s.index" />
+          </h1>
 
-      <section class="mb-8 space-y-5 text-[17px] leading-[1.85]">
-        <p v-for="s in ofKind('content')" :key="s.index" class="whitespace-pre-line">
-          <SpeakText :article-id="a.id" :segment="s.segment" :index="s.index" />
-        </p>
-      </section>
+          <p v-if="a.summary.trim()" class="mt-4 font-serif text-lg leading-relaxed text-muted">{{ a.summary }}</p>
 
-      <section class="mb-8 rounded-lg bg-accent-soft p-5 md:p-6">
-        <h2 v-for="s in ofKind('analysis-heading')" :key="s.index" class="mb-3 font-serif font-semibold text-accent">
-          <SpeakText :article-id="a.id" :segment="s.segment" :index="s.index" />
-        </h2>
-        <div class="space-y-3 leading-[1.8]">
-          <p v-for="s in ofKind('analysis')" :key="s.index" class="whitespace-pre-line">
-            <SpeakText :article-id="a.id" :segment="s.segment" :index="s.index" />
-          </p>
+          <div aria-hidden="true" class="mt-6 h-1 w-14 rounded-full bg-today" />
+
+          <img
+            v-if="a.image_url"
+            :src="a.image_url"
+            alt=""
+            referrerpolicy="no-referrer"
+            class="mt-7 max-h-[26rem] w-full rounded-md bg-surface-2 object-cover"
+            @error="($event.target as HTMLImageElement).remove()"
+          />
+
+          <section class="mt-7 space-y-6 text-[17.5px] leading-[1.95]">
+            <p v-for="s in ofKind('content')" :key="s.index" class="whitespace-pre-line">
+              <SpeakText :article-id="a.id" :segment="s.segment" :index="s.index" />
+            </p>
+          </section>
+
+          <!-- the analysis reads like a note pinned to the page -->
+          <section class="mt-10 rounded-lg border-l-4 border-accent bg-accent-soft px-5 pt-5 pb-6 md:px-7">
+            <h2 v-for="s in ofKind('analysis-heading')" :key="s.index" class="mb-3 flex items-center gap-2 font-serif text-lg font-bold text-accent">
+              <Icon :d="bulbIcon" :size="20" class="shrink-0" />
+              <span><SpeakText :article-id="a.id" :segment="s.segment" :index="s.index" /></span>
+            </h2>
+            <div class="space-y-3 text-[16.5px] leading-[1.9]">
+              <p v-for="s in ofKind('analysis')" :key="s.index" class="whitespace-pre-line">
+                <SpeakText :article-id="a.id" :segment="s.segment" :index="s.index" />
+              </p>
+            </div>
+          </section>
+
+          <section v-if="a.sources.length" class="mt-10">
+            <h2 class="mb-3 flex items-center gap-3 text-sm font-semibold text-muted">
+              資料來源<span aria-hidden="true" class="h-px flex-1 bg-line" />
+            </h2>
+            <ul class="grid gap-2 sm:grid-cols-2">
+              <li v-for="src in a.sources" :key="src.url">
+                <a
+                  :href="src.url"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="group flex h-full items-center gap-3 rounded-md border border-line px-3.5 py-2.5 transition hover:border-accent"
+                >
+                  <span class="min-w-0 flex-1">
+                    <span class="block truncate text-sm font-medium group-hover:text-accent">{{ src.name }}</span>
+                    <span class="block truncate text-xs text-muted">{{ host(src.url) }}</span>
+                  </span>
+                  <Icon :d="outIcon" :size="15" class="shrink-0 text-muted group-hover:text-accent" />
+                </a>
+              </li>
+            </ul>
+          </section>
         </div>
-      </section>
+      </Leaf>
 
-      <section class="border-t border-line pt-5">
-        <h2 class="mb-2 text-sm font-semibold text-muted">資料來源</h2>
-        <ul class="space-y-1.5 text-sm">
-          <li v-for="src in a.sources" :key="src.url">
-            <a :href="src.url" target="_blank" rel="noopener noreferrer" class="break-all text-accent hover:underline">
-              {{ src.name }}
-            </a>
-          </li>
-        </ul>
-      </section>
-
-      <nav aria-label="上一篇與下一篇" class="mt-8 grid grid-cols-2 gap-3 border-t border-line pt-5">
+      <nav aria-label="上一篇與下一篇" class="mt-8 grid grid-cols-2 gap-3">
         <RouterLink
           v-if="a.prev_id"
           :to="`/news/${a.prev_id}`"
-          class="group rounded-lg border border-line p-3 hover:border-accent"
+          class="group flex items-center gap-2 rounded-lg bg-surface p-4 shadow-[0_1px_0_var(--border)] ring-1 ring-line transition hover:ring-accent"
         >
-          <div class="mb-1 text-xs text-muted">← 上一篇</div>
-          <div class="line-clamp-2 text-sm leading-snug group-hover:text-accent">{{ a.prev_title }}</div>
+          <Icon :d="prevIcon" :size="18" class="shrink-0 text-muted transition-transform group-hover:-translate-x-0.5 group-hover:text-accent" />
+          <span class="min-w-0">
+            <span class="block text-xs text-muted">上一篇</span>
+            <span class="mt-0.5 line-clamp-2 font-serif text-[15px] leading-snug font-semibold group-hover:text-accent">{{ a.prev_title }}</span>
+          </span>
         </RouterLink>
         <div v-else />
         <RouterLink
           v-if="a.next_id"
           :to="`/news/${a.next_id}`"
-          class="group rounded-lg border border-line p-3 text-right hover:border-accent"
+          class="group flex items-center justify-end gap-2 rounded-lg bg-surface p-4 text-right shadow-[0_1px_0_var(--border)] ring-1 ring-line transition hover:ring-accent"
         >
-          <div class="mb-1 text-xs text-muted">下一篇 →</div>
-          <div class="line-clamp-2 text-sm leading-snug group-hover:text-accent">{{ a.next_title }}</div>
+          <span class="min-w-0">
+            <span class="block text-xs text-muted">下一篇</span>
+            <span class="mt-0.5 line-clamp-2 font-serif text-[15px] leading-snug font-semibold group-hover:text-accent">{{ a.next_title }}</span>
+          </span>
+          <Icon :d="nextIcon" :size="18" class="shrink-0 text-muted transition-transform group-hover:translate-x-0.5 group-hover:text-accent" />
         </RouterLink>
       </nav>
     </template>
