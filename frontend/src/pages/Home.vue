@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { reactive } from 'vue'
 import { api } from '../api/client'
 import Icon from '../components/Icon.vue'
 import StateMessage from '../components/StateMessage.vue'
@@ -16,11 +17,22 @@ const leaf = {
   year: now.getFullYear(),
   weekday: WEEKDAY_FULL[now.getDay()],
 }
+
+// "國際新聞 · 3 則" → title and count, so the count can sit quietly beside the title.
+const split = (h: string) => {
+  const [title, count = ''] = h.split(' · ')
+  return { title, count }
+}
+const action = (f: string) => (f === 'news' ? '從第一則開始讀' : f === 'acg' ? '看全部 ACG 新品與活動' : '打開週期表')
+
+const broken = reactive(new Set<number>())
+const chevron = 'M9 6l6 6-6 6'
 </script>
 
 <template>
-  <div class="grid gap-6 md:grid-cols-[minmax(0,17rem)_minmax(0,1fr)] md:items-start md:gap-10">
-    <div class="pb-3 md:sticky md:top-24">
+  <div class="grid gap-8 md:grid-cols-[minmax(0,16rem)_minmax(0,1fr)] md:items-start md:gap-10 lg:grid-cols-[minmax(0,18rem)_minmax(0,1fr)]">
+    <!-- today's calendar leaf -->
+    <div class="mx-auto w-full max-w-[18rem] pb-3 md:sticky md:top-24">
       <div aria-hidden="true" class="flex h-7 items-center justify-around rounded-t-md bg-[var(--binding)] px-10">
         <span class="size-2.5 rounded-full bg-bg shadow-[inset_0_1px_2px_rgb(0_0_0/0.5)]" />
         <span class="size-2.5 rounded-full bg-bg shadow-[inset_0_1px_2px_rgb(0_0_0/0.5)]" />
@@ -33,7 +45,7 @@ const leaf = {
             <span>{{ leaf.year }}</span>
             <span>{{ leaf.month }}</span>
           </div>
-          <p class="my-1 text-center font-serif text-[7.5rem] leading-none font-black text-today tabular-nums md:text-[9rem]">
+          <p class="my-1 text-center font-serif text-[7.5rem] leading-none font-black text-today tabular-nums md:text-[8.5rem]">
             {{ leaf.day }}
           </p>
           <p class="border-t border-line pt-3 text-center font-serif text-2xl font-semibold tracking-[0.3em]">
@@ -43,7 +55,8 @@ const leaf = {
       </div>
     </div>
 
-    <div class="max-w-[42rem]">
+    <div class="min-w-0">
+      <h1 class="sr-only">今天</h1>
       <StateMessage
         :loading="loading"
         :error="error"
@@ -51,37 +64,55 @@ const leaf = {
         empty-text="今天的新聞和動畫還沒匯入。資料匯入後會顯示在這裡。"
       />
 
-      <section
-        v-for="(s, i) in data?.slides"
-        :key="i"
-        class="border-b border-line py-6 first:pt-0 last:border-b-0"
-      >
-        <div class="mb-3 flex items-center gap-2 text-sm text-muted">
-          <Icon :d="featureByKey(s.feature)?.icon ?? ''" :size="18" class="text-accent" />
-          <span>{{ formatLong(s.date) }}</span>
-        </div>
-        <h2 class="mb-3 font-serif text-xl font-semibold md:text-2xl">{{ s.heading }}</h2>
-        <img
-          v-if="s.image_url"
-          :src="s.image_url"
-          alt=""
-          class="mb-4 aspect-[16/7] w-full rounded-lg object-cover"
-        />
-        <component
-          :is="s.feature === 'news' ? 'ol' : 'ul'"
-          class="mb-4 space-y-2 text-[15px] leading-snug"
-        >
-          <li v-for="(line, j) in s.lines" :key="j" class="flex gap-3">
-            <span v-if="s.feature === 'news'" class="w-4 shrink-0 text-right text-muted tabular-nums">{{ j + 1 }}</span>
-            <span v-else class="mt-2 size-1.5 shrink-0 rounded-full bg-accent" />
-            <span class="min-w-0">{{ line }}</span>
-          </li>
-        </component>
+      <div class="space-y-5">
         <RouterLink
+          v-for="(s, i) in data?.slides"
+          :key="i"
           :to="s.link"
-          class="inline-flex rounded-full bg-accent-soft px-4 py-1.5 text-sm font-medium text-accent hover:bg-accent hover:text-on-accent"
-        >{{ s.feature === 'news' ? '從第一則開始讀' : s.feature === 'acg' ? '看全部 ACG 新品與活動' : '打開週期表' }}</RouterLink>
-      </section>
+          class="group flex flex-col overflow-hidden rounded-xl bg-surface shadow-[0_1px_0_var(--border)] ring-1 ring-line transition hover:-translate-y-0.5 hover:shadow-lg hover:ring-accent sm:flex-row"
+        >
+          <!-- picture side; shows without a picture get the section's icon on a tinted panel -->
+          <div class="relative aspect-[16/9] shrink-0 overflow-hidden bg-accent-soft sm:aspect-auto sm:w-[38%]">
+            <img
+              v-if="s.image_url && !broken.has(i)"
+              :src="s.image_url"
+              alt=""
+              referrerpolicy="no-referrer"
+              class="absolute inset-0 size-full object-cover transition duration-500 group-hover:scale-105"
+              @error="broken.add(i)"
+            />
+            <div v-else class="absolute inset-0 flex items-center justify-center text-accent/70">
+              <Icon :d="featureByKey(s.feature)?.icon ?? ''" :size="64" />
+            </div>
+            <span class="absolute top-3 left-3 flex items-center gap-1 rounded-full bg-surface/90 px-2.5 py-1 text-xs font-medium text-accent shadow-sm backdrop-blur">
+              <Icon :d="featureByKey(s.feature)?.icon ?? ''" :size="14" />{{ featureByKey(s.feature)?.label }}
+            </span>
+          </div>
+
+          <div class="flex min-w-0 flex-1 flex-col p-5 md:p-6">
+            <p class="text-xs text-muted">{{ formatLong(s.date) }}</p>
+            <h2 class="mt-1 flex items-baseline gap-2">
+              <span class="font-serif text-xl font-bold md:text-2xl">{{ split(s.heading).title }}</span>
+              <span class="text-sm text-muted tabular-nums">{{ split(s.heading).count }}</span>
+            </h2>
+
+            <component
+              :is="s.feature === 'news' ? 'ol' : 'ul'"
+              class="mt-3 mb-4 space-y-1.5 text-[15px] leading-snug"
+            >
+              <li v-for="(line, j) in s.lines" :key="j" class="flex gap-2.5">
+                <span v-if="s.feature === 'news'" class="w-3.5 shrink-0 font-serif font-bold text-muted tabular-nums">{{ j + 1 }}</span>
+                <span v-else class="mt-[0.45rem] size-1.5 shrink-0 rounded-full bg-accent" />
+                <span class="min-w-0 truncate" :title="line">{{ line }}</span>
+              </li>
+            </component>
+
+            <span class="mt-auto inline-flex items-center gap-1 self-start text-sm font-medium text-accent">
+              {{ action(s.feature) }}<Icon :d="chevron" :size="15" class="transition-transform group-hover:translate-x-0.5" />
+            </span>
+          </div>
+        </RouterLink>
+      </div>
     </div>
   </div>
 </template>

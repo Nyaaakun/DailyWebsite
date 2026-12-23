@@ -170,7 +170,7 @@ const bell = 'M6 16V11a6 6 0 0 1 12 0v5l2 2H4l2-2ZM10 20a2 2 0 0 0 4 0'
 </script>
 
 <template>
-  <div class="mx-auto max-w-[52rem]">
+  <div class="mx-auto max-w-6xl">
     <div class="mb-5 flex flex-wrap items-center gap-3">
       <h1 class="font-serif text-2xl font-semibold md:text-3xl">ACG 新品與活動</h1>
       <div class="flex rounded-full border border-line bg-surface p-0.5 text-sm" role="tablist">
@@ -234,101 +234,125 @@ const bell = 'M6 16V11a6 6 0 0 1 12 0v5l2 2H4l2-2ZM10 20a2 2 0 0 0 4 0'
     />
 
     <section v-for="g in groups" :key="g.label" class="mb-10">
-      <header class="mb-3 flex items-baseline gap-3">
+      <header class="mb-4 flex items-baseline gap-3">
         <h2 class="font-serif text-xl font-black" :class="g.label.startsWith('進行中') && 'text-today'">{{ g.label }}</h2>
         <span class="text-sm text-muted tabular-nums">{{ g.items.length }} 項</span>
         <span aria-hidden="true" class="h-px flex-1 self-center bg-line" />
       </header>
 
-      <ul class="space-y-3">
+      <ul class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         <li
           v-for="e in g.items"
           :key="e.key"
-          class="relative flex overflow-hidden rounded-lg bg-surface shadow-[0_1px_0_var(--border)] ring-1 transition"
+          class="group flex flex-col overflow-hidden rounded-xl bg-surface shadow-[0_1px_0_var(--border)] ring-1 transition hover:-translate-y-0.5 hover:shadow-lg"
           :class="[
-            e.item.is_tracked ? 'ring-accent/40' : 'ring-line',
+            e.item.is_tracked ? 'ring-2 ring-accent' : 'ring-line',
             e.item.status === 'cancelled' && 'opacity-60',
           ]"
         >
-          <!-- ticket stub -->
-          <div
-            class="relative flex w-[4.5rem] shrink-0 flex-col items-center justify-center border-r-2 border-dashed border-line px-1 py-4 text-center md:w-24"
-            :class="e.sale ? 'bg-today-soft text-today' : g.label.startsWith('進行中') ? 'bg-today-soft/50' : 'bg-surface-2/50'"
-          >
-            <span aria-hidden="true" class="absolute -top-2 -right-2 size-4 rounded-full bg-bg" />
-            <span aria-hidden="true" class="absolute -right-2 -bottom-2 size-4 rounded-full bg-bg" />
-            <span v-if="e.sale" class="mb-1 rounded-full bg-today px-2 py-px text-[11px] font-semibold text-white">開賣</span>
-            <span class="text-xs" :class="e.sale ? '' : 'text-muted'">{{ stub(e).month }}</span>
+          <!-- the picture leads: blurred copy fills the frame, the whole picture sits on top uncropped -->
+          <div class="relative aspect-[4/3] overflow-hidden bg-surface-2">
+            <template v-if="e.item.image_url && !broken.has(e.item.id)">
+              <img
+                :src="e.item.image_url"
+                alt=""
+                aria-hidden="true"
+                referrerpolicy="no-referrer"
+                class="absolute inset-0 size-full scale-110 object-cover opacity-60 blur-xl"
+              />
+              <component
+                :is="e.item.url ? 'a' : 'div'"
+                :href="e.item.url || undefined"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="absolute inset-0"
+                tabindex="-1"
+              >
+                <img
+                  :src="e.item.image_url"
+                  :alt="`${e.item.title} 宣傳圖`"
+                  loading="lazy"
+                  decoding="async"
+                  referrerpolicy="no-referrer"
+                  class="relative size-full object-contain transition duration-300 group-hover:scale-[1.03]"
+                  :class="e.item.status === 'cancelled' && 'grayscale'"
+                  @error="broken.add(e.item.id)"
+                />
+              </component>
+            </template>
+            <div v-else class="flex size-full items-center justify-center text-muted/40">
+              <Icon :d="KIND_ICON[e.item.kind]" :size="64" />
+            </div>
+
+            <!-- date tag, like a torn-off calendar corner -->
+            <div
+              class="absolute top-3 left-3 flex min-w-14 flex-col items-center overflow-hidden rounded-md bg-surface text-center shadow-md"
+            >
+              <span
+                class="w-full px-2 py-0.5 text-[11px] font-semibold text-white"
+                :class="e.sale || g.label.startsWith('進行中') ? 'bg-today' : 'bg-[var(--binding)]'"
+              >{{ e.sale ? '開賣' : stub(e).month }}</span>
+              <span
+                class="px-2 pt-0.5 font-serif leading-none font-black tabular-nums"
+                :class="[stub(e).day === '未定' ? 'text-base' : 'text-[1.75rem]', (e.sale || g.label.startsWith('進行中')) && 'text-today']"
+              >{{ stub(e).day }}</span>
+              <span class="px-2 pb-1 text-[10px] text-muted">{{ e.sale ? `${stub(e).month}・${stub(e).foot}` : stub(e).foot || ' ' }}</span>
+            </div>
+
+            <button
+              v-if="!past && e.item.status !== 'cancelled'"
+              type="button"
+              :disabled="busy === e.item.id"
+              :aria-pressed="e.item.is_tracked"
+              :aria-label="e.item.is_tracked ? `取消追蹤 ${e.item.title}` : `追蹤 ${e.item.title}`"
+              :title="e.item.is_tracked ? '取消追蹤' : '追蹤：前一天寄提醒信'"
+              class="absolute top-3 right-3 flex size-10 items-center justify-center rounded-full shadow-md transition disabled:opacity-50"
+              :class="e.item.is_tracked ? 'bg-accent text-on-accent' : 'bg-surface/90 text-muted backdrop-blur hover:text-accent'"
+              @click="toggleTrack(e.item)"
+            ><Icon :d="bell" :size="18" :filled="e.item.is_tracked" /></button>
+
             <span
-              class="font-serif leading-none font-black tabular-nums"
-              :class="[stub(e).day === '未定' ? 'text-xl' : 'text-4xl', !e.sale && g.label.startsWith('進行中') && 'text-today']"
-            >{{ stub(e).day }}</span>
-            <span v-if="stub(e).foot" class="mt-1 text-xs" :class="e.sale ? '' : 'text-muted'">{{ stub(e).foot }}</span>
+              v-if="e.item.status !== 'scheduled'"
+              class="absolute bottom-3 left-3 rounded bg-today px-2 py-0.5 text-xs font-semibold text-white shadow"
+            >{{ e.item.status === 'delayed' ? '延期' : '取消' }}</span>
           </div>
 
-          <div class="flex min-w-0 flex-1 gap-4 p-4 md:p-5">
-            <div class="min-w-0 flex-1">
-              <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
-                <span class="flex items-center gap-1 font-medium text-fg"><Icon :d="KIND_ICON[e.item.kind]" :size="14" />{{ KIND_LABEL[e.item.kind] }}</span>
-                <span v-if="e.item.region === 'jp'">日本</span>
-                <span v-if="e.item.status === 'delayed'" class="font-semibold text-today">延期</span>
-                <span v-if="e.item.status === 'cancelled'" class="font-semibold text-today">取消</span>
-                <span v-if="e.item.related_tracked" class="font-medium text-accent">你追蹤的動畫</span>
-              </div>
-
-              <h3 class="mt-1.5 font-serif text-[17px] leading-snug font-semibold" :class="e.item.status === 'cancelled' && 'line-through'">
-                <a
-                  v-if="e.item.url"
-                  :href="e.item.url"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="transition-colors hover:text-accent"
-                >{{ e.item.title }}</a>
-                <template v-else>{{ e.item.title }}</template>
-              </h3>
-
-              <p v-if="e.sale" class="mt-1 text-sm text-muted">
-                {{ [e.item.sale_note, `${KIND_LABEL[e.item.kind]}日期 ${dateText(e.item)}`, e.item.location].filter(Boolean).join('｜') }}
-              </p>
-              <template v-else>
-                <p v-if="meta(e.item)" class="mt-1 text-sm text-muted">{{ meta(e.item) }}</p>
-                <p v-if="e.item.summary" class="mt-2 text-sm leading-relaxed">{{ e.item.summary }}</p>
-                <p v-if="e.item.url || e.item.sources.length" class="mt-2 text-xs text-muted">
-                  <template v-if="e.item.url">官網：{{ host(e.item.url) }}</template>
-                  <template v-if="e.item.url && e.item.sources.length">　</template>
-                  <template v-if="e.item.sources.length">來源：<template v-for="(s, j) in e.item.sources" :key="s.url"><span v-if="j">、</span><a
-                    :href="s.url"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    class="underline-offset-4 hover:text-accent hover:underline"
-                  >{{ s.name }}</a>（{{ host(s.url) }}）</template></template>
-                </p>
-              </template>
+          <div class="flex flex-1 flex-col p-4">
+            <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
+              <span class="flex items-center gap-1 font-medium text-fg"><Icon :d="KIND_ICON[e.item.kind]" :size="14" />{{ KIND_LABEL[e.item.kind] }}</span>
+              <span v-if="e.item.region === 'jp'">日本</span>
+              <span v-if="e.item.related_tracked" class="font-medium text-accent">你追蹤的動畫</span>
             </div>
 
-            <div class="flex shrink-0 flex-col items-end gap-3">
-              <button
-                v-if="!past && e.item.status !== 'cancelled'"
-                type="button"
-                :disabled="busy === e.item.id"
-                :aria-pressed="e.item.is_tracked"
-                :aria-label="e.item.is_tracked ? `取消追蹤 ${e.item.title}` : `追蹤 ${e.item.title}`"
-                :title="e.item.is_tracked ? '取消追蹤' : '追蹤：前一天寄提醒信'"
-                class="flex size-9 items-center justify-center rounded-full border transition disabled:opacity-50"
-                :class="e.item.is_tracked ? 'border-accent bg-accent text-on-accent' : 'border-line text-muted hover:border-accent hover:text-accent'"
-                @click="toggleTrack(e.item)"
-              ><Icon :d="bell" :size="17" :filled="e.item.is_tracked" /></button>
-              <img
-                v-if="!e.sale && e.item.image_url && !broken.has(e.item.id)"
-                :src="e.item.image_url"
-                :alt="`${e.item.title} 宣傳圖`"
-                loading="lazy"
-                decoding="async"
-                referrerpolicy="no-referrer"
-                class="max-h-32 w-20 rounded-md bg-surface-2 object-contain sm:max-h-40 sm:w-28 md:w-36"
-                @error="broken.add(e.item.id)"
-              />
-            </div>
+            <h3 class="mt-1.5 font-serif text-[17px] leading-snug font-semibold" :class="e.item.status === 'cancelled' && 'line-through'">
+              <a
+                v-if="e.item.url"
+                :href="e.item.url"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="transition-colors hover:text-accent"
+              >{{ e.item.title }}</a>
+              <template v-else>{{ e.item.title }}</template>
+            </h3>
+
+            <p v-if="e.sale" class="mt-1 text-sm text-muted">
+              {{ [e.item.sale_note, `${KIND_LABEL[e.item.kind]}日期 ${dateText(e.item)}`, e.item.location].filter(Boolean).join('｜') }}
+            </p>
+            <template v-else>
+              <p v-if="meta(e.item)" class="mt-1 text-sm text-muted">{{ meta(e.item) }}</p>
+              <p v-if="e.item.summary" class="mt-2 line-clamp-4 text-sm leading-relaxed" :title="e.item.summary">{{ e.item.summary }}</p>
+            </template>
+
+            <p v-if="e.item.url || e.item.sources.length" class="mt-auto pt-3 text-xs text-muted">
+              <template v-if="e.item.url">官網：{{ host(e.item.url) }}</template>
+              <template v-if="e.item.url && e.item.sources.length">　</template>
+              <template v-if="e.item.sources.length">來源：<template v-for="(s, j) in e.item.sources" :key="s.url"><span v-if="j">、</span><a
+                :href="s.url"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="underline-offset-4 hover:text-accent hover:underline"
+              >{{ s.name }}</a>（{{ host(s.url) }}）</template></template>
+            </p>
           </div>
         </li>
       </ul>
