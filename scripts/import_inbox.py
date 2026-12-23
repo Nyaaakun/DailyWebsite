@@ -36,6 +36,7 @@ KEEP_DAYS = {"processed": 30, "failed": 90}
 
 # Picture checks: a link only counts if a browser on our site could actually show it.
 IMAGE_TIMEOUT = 15
+IMAGE_MAX_BYTES = 2_000_000  # cards are ~200 px wide; bigger key visuals only slow the page down
 IMAGE_RECHECK = {True: 7 * 86400, False: 86400}  # good pictures are re-tested weekly, bad ones daily
 BROWSER_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36"
 IMAGE_MAGIC = (b"\xff\xd8\xff", b"\x89PNG", b"GIF8", b"RIFF", b"\x00\x00\x00")  # jpg png gif webp avif
@@ -48,17 +49,28 @@ def image_problem(url: str) -> str | None:
         with urllib.request.urlopen(req, timeout=IMAGE_TIMEOUT) as res:
             ctype = (res.headers.get("Content-Type") or "").split(";")[0].strip().lower()
             corp = (res.headers.get("Cross-Origin-Resource-Policy") or "").strip().lower()
+            size = int(res.headers.get("Content-Length") or 0)
             head = res.read(16)
     except urllib.error.HTTPError as e:
-        return f"HTTP {e.code}"
-    except Exception as e:  # network errors, timeouts, bad URLs
-        return f"連不上（{type(e).__name__}）"
+        # Only "gone" is certain. 401/403/429/5xx often mean the host blocks scripts but still serves
+        # real browsers (seen with sylvanianfamilies.com), so those count as fine rather than broken.
+        if e.code in (404, 410):
+            return f"HTTP {e.code}，網址不存在"
+        log.info("Picture check inconclusive (HTTP %s), kept: %s", e.code, url)
+        return None
+    except ValueError:
+        return "網址格式不正確"
+    except Exception as e:  # timeouts, DNS, TLS: may be our network, so keep the picture
+        log.info("Picture check inconclusive (%s), kept: %s", type(e).__name__, url)
+        return None
     if corp in ("same-origin", "same-site"):
         return "官網只准自己的網站使用這張圖（Cross-Origin-Resource-Policy）"
     if not ctype.startswith("image/") and not head.startswith(IMAGE_MAGIC):
         return f"不是圖片（{ctype or '沒有標示類型'}）"
     if ctype == "image/svg+xml":
         return "是 svg，網站不接受"
+    if size > IMAGE_MAX_BYTES:
+        return f"檔案太大（{size / 1_000_000:.1f} MB，上限 {IMAGE_MAX_BYTES // 1_000_000} MB），載入太慢"
     return None
 
 
@@ -233,53 +245,38 @@ def state_stale(kind: str | None = None) -> bool:
     )
 
 
-def uploaded_image_urls() -> dict[str, str]:
-    """Latest picture link per title from the anime files already uploaded (processed/ keeps 30 days).
-
-    Fallback for a server that does not send image_url in /api/ingest/anime-items yet.
-    """
-    urls: dict[str, str] = {}
-    for f in sorted((settings.inbox_dir / "processed").glob("*anime*.json")):
-        try:
-            data = json.loads(f.read_text(encoding="utf-8-sig"))
-        except (OSError, ValueError):
-            continue
-        for item in data.get("items") or []:
-            if isinstance(item, dict) and isinstance(item.get("image_url"), str) and item.get("title"):
-                urls[item["title"]] = item["image_url"]
-    return urls
-
-
-def anime_state(items: list[dict]) -> list[dict]:
-    """Only shows still on the schedule (updated within ANIME_HIDE_AFTER_DAYS), with pictures actually tested.
-
-    has_image is true only if the picture would really show on the site; image_broken marks a link that
-    exists but fails (missing, not a picture, or the host forbids other sites from showing it).
-    """
-    cutoff = (datetime.now().date().toordinal() - settings.anime_hide_after_days)
-    recent = [i for i in items if datetime.fromisoformat(str(i["last_updated_date"])).date().toordinal() >= cutoff]
-    fallback = None
+def mark_images(items: list[dict]) -> list[dict]:
+    """Test each item's picture. has_image is true only if it would really show on the site;
+    image_broken marks a link that exists but fails, with the reason in image_problem.
+    The link itself is left out of the state file. Items from a server that sends no image_url keep has_image."""
     checker = ImageChecker()
-    for i in recent:
-        url = i.pop("image_url", None)
-        if url is None and i.get("has_image"):
-            fallback = fallback if fallback is not None else uploaded_image_urls()
-            url = fallback.get(i["title"])
+    for i in items:
+        if "image_url" not in i:
+            i["image_broken"] = False
+            continue
+        url = i.pop("image_url")
         problem = checker.problem(url) if url else None
         i["has_image"] = bool(url) and problem is None
         i["image_broken"] = bool(url) and problem is not None
         if problem:
             i["image_problem"] = problem
     checker.save()
-    return recent
+    return items
+
+
+def anime_state(items: list[dict]) -> list[dict]:
+    """Only shows still on the schedule (updated within ANIME_HIDE_AFTER_DAYS), pictures tested."""
+    cutoff = datetime.now().date().toordinal() - settings.anime_hide_after_days
+    return mark_images(
+        [i for i in items if datetime.fromisoformat(str(i["last_updated_date"])).date().toordinal() >= cutoff]
+    )
 
 
 def refresh_state(kind: str) -> None:
     status, body = post(STATES[kind], method="GET")
     check_status(status, body)
     items = body.get("items", [])
-    if kind == "anime":
-        items = anime_state(items)
+    items = anime_state(items) if kind == "anime" else mark_images(items)
     f = state_file(kind)
     f.parent.mkdir(parents=True, exist_ok=True)
     data = {"updated_at": datetime.now().isoformat(timespec="seconds"), "items": items}

@@ -97,7 +97,8 @@ def known(session: Session, today: Date | None = None) -> list[dict]:
     items = session.exec(select(AcgItem).where(_upcoming(today)).order_by(AcgItem.key)).all()
     return [
         {"id": i.key, "kind": i.kind, "region": i.region, "title": i.title, "starts_on": i.starts_on,
-         "ends_on": i.ends_on, "sale_on": i.sale_on, "date_note": i.date_note, "status": i.status, "has_image": bool(i.image_url)}
+         "ends_on": i.ends_on, "sale_on": i.sale_on, "date_note": i.date_note, "status": i.status,
+         "image_url": i.image_url, "has_image": bool(i.image_url)}
         for i in items
     ]
 

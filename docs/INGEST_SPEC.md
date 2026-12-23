@@ -213,7 +213,7 @@ curl -X POST https://<網站>/api/ingest -H "X-API-Key: <key>" -H "Content-Type:
 | `related` | | 相關的動畫或作品名稱，寫法跟動畫匯入的 `title` 一樣，網站會用它標出「你追蹤的動畫」 |
 | `summary` | | 一兩句說明（中文版、限定特典、需預約等） |
 | `url` | | 官方網址 |
-| `image_url` | | 宣傳圖網址：必須是 `https://`、直接指向圖片檔（jpg / png / webp / gif / avif），不能是 svg 或網頁。不符合的話網站只會丟掉圖片，其他資料照常匯入 |
+| `image_url` | | 宣傳圖網址：必須是 `https://`、直接指向圖片檔（jpg / png / webp / gif / avif），不能是 svg 或網頁，檔案不超過 2 MB。不符合的話網站只會丟掉圖片，其他資料照常匯入 |
 | `sources` | | 來源 `[{"name","url"}]` |
 
 **覆蓋規則**：
@@ -241,7 +241,7 @@ curl -X POST https://<網站>/api/ingest -H "X-API-Key: <key>" -H "Content-Type:
 > 規則：
 > - 作品名稱 `title` 必須使用固定寫法（統一使用官方繁體中文名稱，季數固定寫成「第二季」這種格式），同一部作品每次都要一模一樣。
 > - 所有網址（`url`、`image_url`、`official_url`）都必須是 `http://` 或 `https://` 開頭的完整網址，沒有網址就填 `null`。
-> - 動畫宣傳圖 `image_url`：請找官方主視覺或海報，優先用官方網站或官方社群上的圖。網址必須是 `https://` 開頭、直接指向 jpg / png / webp / gif / avif 圖片檔（不是網頁、不是 svg）。不要用短網址、圖床轉貼、搜尋引擎快取或來路不明的網站。找不到合適的就不要送這個欄位（送 `null` 會清掉已經有的圖）。
+> - 動畫宣傳圖 `image_url`：請找官方主視覺或海報，優先用官方網站或官方社群上的圖。網址必須是 `https://` 開頭、直接指向 jpg / png / webp / gif / avif 圖片檔（不是網頁、不是 svg）。檔案不要超過 2 MB，優先用官網的分享圖（網頁 `og:image`，通常 1200×630）而不是原尺寸主視覺。不要用短網址、圖床轉貼、搜尋引擎快取或來路不明的網站。找不到合適的就不要送這個欄位（送 `null` 會清掉已經有的圖）。
 > - 只輸出純 JSON，不要加註解或 Markdown。
 > - 格式範例見 `C:\Users\hp\Desktop\DailyWebsite\docs\examples\`。
 
@@ -257,7 +257,7 @@ curl -X POST https://<網站>/api/ingest -H "X-API-Key: <key>" -H "Content-Type:
 > - 跟當季熱門動畫有關的項目優先
 >
 > **步驟**
-> 1. 先讀 `C:\Users\hp\Desktop\DailyWebsite\inbox\state\acg_items.json`，裡面是網站上目前所有項目的 `id`、名稱、日期、售票日期（`sale_on`）、狀態和 `has_image`（是否已有宣傳圖）。檔案不存在就當作還沒有任何項目。
+> 1. 先讀 `C:\Users\hp\Desktop\DailyWebsite\inbox\state\acg_items.json`，裡面是網站上目前所有項目的 `id`、名稱、日期、售票日期（`sale_on`）、狀態、`has_image`（是否已有**實際顯示得出來**的宣傳圖）和 `image_broken`（有圖片網址但顯示不出來，原因寫在 `image_problem`）。檔案不存在就當作還沒有任何項目。
 > 2. 上網搜尋最新消息（官方網站、片商、出版社、遊戲公司、活動官網、巴哈姆特 GNN、4Gamers 等）。
 > 3. 只輸出**新的項目**，以及**跟之前送過的內容不一樣的項目**（日期改了、延期、取消、公布售票日期、新增地點或平台等）。沒有任何新項目或變動時，不要產生檔案。
 >
@@ -268,7 +268,7 @@ curl -X POST https://<網站>/api/ingest -H "X-API-Key: <key>" -H "Content-Type:
 > - 展覽活動要給 `starts_on`、`ends_on`、`location`；演唱會要給 `starts_on`、`location`（多天場次加 `ends_on`）；有公布售票或預購日期就給 `sale_on`，時間和售票平台寫在 `sale_note`（有多階段預購時給最近一個還沒到的日期，過了再更新成下一個）；遊戲要給 `platforms`，有中文版就在 `summary` 註明。
 > - `related` 寫相關動畫的名稱，寫法跟動畫匯入檔的 `title` 一樣（官方繁體中文名稱，季數寫成「第二季」）。
 > - `title`、`summary` 用繁體中文，`summary` 一兩句就好。
-> - 宣傳圖 `image_url`：新項目和 `has_image` 為 `false` 的項目，請找官方宣傳圖（主視覺、海報、遊戲 key art、書封），優先用官方網站、官方社群、出版社或片商頁面上的圖。網址必須是 `https://` 開頭、直接指向 jpg / png / webp / gif / avif 圖片檔（不是網頁、不是 svg）。不要用短網址、圖床轉貼、搜尋引擎快取或來路不明的網站。找不到合適的就填 `null`。已經有圖的項目不用再送 `image_url`。
+> - 宣傳圖 `image_url`：新項目和 `has_image` 為 `false` 的項目（包含 `image_broken` 為 `true` 的），請找官方宣傳圖（主視覺、海報、遊戲 key art、書封），優先用官方網站、官方社群、出版社或片商頁面上的圖。網址必須是 `https://` 開頭、直接指向 jpg / png / webp / gif / avif 圖片檔（不是網頁、不是 svg）。檔案不要超過 2 MB，優先用官網的分享圖（網頁 `og:image`，通常 1200×630）而不是原尺寸主視覺。不要用短網址、圖床轉貼、搜尋引擎快取或來路不明的網站。找不到合適的就填 `null`。已經有圖的項目不用再送 `image_url`。`image_broken` 為 `true` 的項目，原本那張圖網站顯示不出來（例如檔案太大，或官網禁止其他網站引用），請換**另一個網站**或更小的圖。
 > - 每個項目至少一個 `sources`；所有網址都用 `https://` 開頭的完整網址（`http://` 會被自動改成 `https://`），只用官方或知名媒體的網址，不要用短網址或轉址連結，沒有就填 `null`。
 > - 只輸出純 JSON，不要加註解或 Markdown。
 
@@ -288,7 +288,7 @@ curl -X POST https://<網站>/api/ingest -H "X-API-Key: <key>" -H "Content-Type:
 > **規則**
 > - `type` 固定 `"anime_info"`，不要放 `date`、`episode`。
 > - `title` 必須從 `anime_items.json` **原樣複製**，一個字都不能改，包含空格和「第二季」的寫法。檔案裡沒有的作品不要放。
-> - 宣傳圖 `image_url`：找官方主視覺或海報，優先用官方網站或官方社群上的圖。網址必須是 `https://` 開頭、直接指向 jpg / png / webp / gif / avif 圖片檔（不是網頁、不是 svg）。不要用短網址、圖床轉貼、搜尋引擎快取或來路不明的網站。已經有圖（`has_image` 為 `true`）或找不到合適的圖，就不要放這個欄位。`image_broken` 為 `true` 的作品，原本那張圖網站顯示不出來（例如官網禁止其他網站引用），請換**另一個網站**的圖，不要再用同一個網站。匯入前會再實際測試一次，顯示不出來的圖會被自動拿掉。
+> - 宣傳圖 `image_url`：找官方主視覺或海報，優先用官方網站或官方社群上的圖。網址必須是 `https://` 開頭、直接指向 jpg / png / webp / gif / avif 圖片檔（不是網頁、不是 svg）。檔案不要超過 2 MB，優先用官網的分享圖（網頁 `og:image`，通常 1200×630）而不是原尺寸主視覺。不要用短網址、圖床轉貼、搜尋引擎快取或來路不明的網站。已經有圖（`has_image` 為 `true`）或找不到合適的圖，就不要放這個欄位。`image_broken` 為 `true` 的作品，原本那張圖網站顯示不出來（例如官網禁止其他網站引用），請換**另一個網站**的圖，不要再用同一個網站。匯入前會再實際測試一次，顯示不出來的圖會被自動拿掉。
 > - 觀看平台 `platforms`：只要有放，就要列出這部作品在台灣的**全部**平台（會整組替換），每個平台給 `name` 和 `url`。平台名稱沿用 `anime_items.json` 裡的寫法。`url` 要是該作品在平台上的頁面（例如巴哈姆特動畫瘋的作品頁），不是平台首頁；真的找不到就填 `null`。平台都已經有網址的作品不要放 `platforms`。
 > - 官方網站 `official_url`：只補 `has_official_url` 為 `false` 的作品。
 > - 所有網址都用 `https://` 開頭的完整網址，只用官方或知名平台的網址，不要用短網址或轉址連結。
