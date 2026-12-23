@@ -98,10 +98,8 @@ def ingest_anime_info(session: Session, payload: AnimeInfoIngest) -> int:
 
         alerts.warning(
             "補資料時有作品找不到",
-            "anime_info 只會更新已經存在的作品，下列名稱在網站上找不到，已略過（請確認寫法和每日匯入一致）：
-"
-            + "
-".join(f"  {t}" for t in missing),
+            "anime_info 只會更新已經存在的作品，下列名稱在網站上找不到，已略過（請確認寫法和每日匯入一致）：\n"
+            + "\n".join(f"  {t}" for t in missing),
         )
     return count
 
