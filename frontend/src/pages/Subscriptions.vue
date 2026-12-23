@@ -7,7 +7,7 @@ import { accountIcons, featureByKey } from '../features'
 
 const ITEMS: { kind: SubscriptionKind; name: string; text: string }[] = [
   { kind: 'news', name: '每日新聞', text: '每天新聞整理好後，國際和科技各寄一封，有完整內容、觀點分析和來源。' },
-  { kind: 'anime', name: '追番提醒', text: '每天動畫更新後，寄你追蹤的作品出到第幾集和觀看平台；沒有更新也會寄一封告訴你。' },
+  { kind: 'anime', name: '追番提醒', text: '每天動畫更新後，寄你追蹤的作品出到第幾集和觀看平台；都沒有更新就不寄。' },
   { kind: 'acg', name: 'ACG情報通知', text: '你按鈴鐺追蹤的項目，在開賣、開始或多天活動最後一天的前一天提醒你。' },
 ]
 </script>

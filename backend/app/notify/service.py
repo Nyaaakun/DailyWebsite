@@ -42,30 +42,27 @@ def format_episode(ep: str) -> str:
     return f"第{m[1]}集{m[2]}" if m else ep
 
 
-def compose_anime(session: Session, user: User, day: Date) -> dict:
+def compose_anime(session: Session, user: User, day: Date) -> dict | None:
+    """The user's tracked shows updated on `day`. None (no mail) if none of them were."""
     mine = tracked_ids(session, user.id)
     items = [a for a in session.exec(select(Anime).where(Anime.last_updated_date == day)).all() if a.id in mine]
+    if not items:
+        return None
     items.sort(key=lambda a: a.title)
     yesterday = day == today_tw() - timedelta(days=1)
     weekday = WEEKDAYS[day.weekday()]
     when = f"昨天（{day.isoformat()} {weekday}）" if yesterday else f"{day.isoformat()}（{weekday}）"
 
-    if not items:
-        subject = f"追番提醒 {day.isoformat()}（無更新）"
-        lines = ["今日無更新", "", f"{when}你追蹤的作品沒有新的集數。"]
-        body = f'<p style="margin:20px 0 0">{when}你追蹤的作品沒有新的集數。</p>'
-        heading = "今日無更新"
-    else:
-        subject = f"追番提醒 {day.isoformat()}" + ("（昨天更新）" if yesterday else "")
-        heading = f"{len(items)} 部作品更新"
-        lines = [f"{when}，{heading}", ""]
-        blocks = []
-        for a in items:
-            ep = format_episode(a.latest_episode)
-            plats = [(p.name, p.url) for p in a.platforms]
-            lines += [f"■ {a.title}", f"  {ep}｜{' / '.join(n for n, _ in plats) or '台灣平台未確認'}", ""]
-            blocks.append(render.anime_item(a.title, ep, plats))
-        body = '<div style="margin-top:16px">' + "".join(blocks) + "</div>"
+    subject = f"追番提醒 {day.isoformat()}" + ("（昨天更新）" if yesterday else "")
+    heading = f"{len(items)} 部作品更新"
+    lines = [f"{when}，{heading}", ""]
+    blocks = []
+    for a in items:
+        ep = format_episode(a.latest_episode)
+        plats = [(p.name, p.url) for p in a.platforms]
+        lines += [f"■ {a.title}", f"  {ep}｜{' / '.join(n for n, _ in plats) or '台灣平台未確認'}", ""]
+        blocks.append(render.anime_item(a.title, ep, plats))
+    body = '<div style="margin-top:16px">' + "".join(blocks) + "</div>"
     lines += _footer("/anime", "動畫")
     html = render.page(f"追番提醒：{heading}", when, body, _site("/anime"), "動畫")
     return {"to": user.email, "subject": subject, "text": "\n".join(lines), "html": html}

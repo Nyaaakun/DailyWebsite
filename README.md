@@ -59,7 +59,7 @@ cd frontend; npm run dev
 
 ## Email 訂閱通知
 
-新聞頁和動畫頁有「訂閱 email」按鈕。資料匯入後，Vercel 會替訂閱者準備最新一天的新聞信（國際、科技各一封）；動畫只列訂閱者自己追蹤、而且當天有更新的作品，都沒有更新就寄一封「今日無更新」。每人每天每種最多一封，不會重複。ACG 頁的訂閱是個人提醒：使用者追蹤的項目在開始（或多天活動的最後一天）前一天寄一封，由匯入後和每天 10:00 的 daily-check 檢查。信件由 Google Apps Script 在你的 Gmail 建立成草稿，再由你自己的寄信程式寄出。信件同時有 HTML 排版版本和純文字版本，收件端會自動選擇。
+新聞頁和動畫頁有「訂閱 email」按鈕。資料匯入後，Vercel 會替訂閱者準備最新一天的新聞信（國際、科技各一封）；動畫只列訂閱者自己追蹤、而且當天有更新的作品，都沒有更新就不寄。每人每天每種最多一封，不會重複。ACG 頁的訂閱是個人提醒：使用者追蹤的項目在開始（或多天活動的最後一天）前一天寄一封，由匯入後和每天 10:00 的 daily-check 檢查。信件由 Google Apps Script 在你的 Gmail 建立成草稿，再由你自己的寄信程式寄出。信件同時有 HTML 排版版本和純文字版本，收件端會自動選擇。
 
 1. 在 Gmail 帳號建立 Apps Script，貼上 `docs/notify_apps_script.gs`；在「專案設定」勾選顯示 `appsscript.json`，內容換成 `docs/notify_appsscript.json`（只要求 `gmail.compose` 權限：能建立草稿，不能讀取或刪除信件）
 2. 指令碼屬性：`NOTIFY_SECRET`（必填，一串亂碼）、`SENDER_NAME`（選填，寄件人顯示名稱；不設就用 Gmail 帳號本身的名稱）、`ALERT_TO`（選填，問題警報的收件人；不設就寄給 Apps Script 所屬的 Gmail 帳號）
