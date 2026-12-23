@@ -32,7 +32,9 @@ defineEmits<{ open: [id: number] }>()
         :class="marked() ? 'font-medium text-accent' : 'text-muted'"
       >{{ item.latest_episode ? formatEpisode(item.latest_episode) : `最後更新 ${formatShort(item.last_updated_date)}` }}</span>
       <template v-if="showRating">
-        <span v-if="item.rating" class="shrink-0 font-medium text-amber-500" :aria-label="`評分 ${item.rating} 星`">★ {{ item.rating }}</span>
+        <span v-if="item.rating" class="flex shrink-0 text-[13px] leading-none tracking-[-0.05em]" :aria-label="`評分 ${item.rating} 星`">
+          <span v-for="n in 5" :key="n" aria-hidden="true" :class="n <= item.rating ? 'text-amber-400' : 'text-line'">★</span>
+        </span>
         <span v-else class="shrink-0 text-muted">未評價</span>
       </template>
     </span>
