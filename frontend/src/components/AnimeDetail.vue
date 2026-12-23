@@ -3,6 +3,7 @@ import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { api } from '../api/client'
 import type { AnimeDetail } from '../api/types'
 import { formatEpisode, formatLong, WEEKDAYS } from '../utils/date'
+import Icon from './Icon.vue'
 import StarRating from './StarRating.vue'
 
 const props = defineProps<{ id: number }>()
@@ -62,81 +63,122 @@ onBeforeUnmount(() => {
   document.removeEventListener('keydown', onKey)
   document.body.style.overflow = ''
 })
+
+const bookmark = 'M6 4h12v16l-6-4-6 4V4Z'
+const check = 'M5 12.5 10 17l9-10'
+const play = 'M8 5v14l11-7L8 5Z'
+const out = 'M14 4h6v6M20 4l-9 9M18 14v5H5V6h5'
+const close = 'M6 6l12 12M18 6 6 18'
 </script>
 
 <template>
-  <div class="fixed inset-0 z-50 flex items-end justify-center bg-black/50 md:items-center md:p-6" @click.self="emit('close')">
+  <div class="fixed inset-0 z-50 flex items-end justify-center bg-black/50 backdrop-blur-[2px] md:items-center md:p-6" @click.self="emit('close')">
     <div
       role="dialog"
       aria-modal="true"
-      class="max-h-[88dvh] w-full overflow-y-auto rounded-t-xl bg-surface p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-xl md:max-w-lg md:rounded-xl md:p-7"
+      :aria-label="anime?.title ?? '作品資訊'"
+      class="flex max-h-[90dvh] w-full flex-col overflow-hidden rounded-t-2xl bg-surface shadow-2xl md:max-w-xl md:rounded-xl"
     >
-      <div class="mx-auto mb-4 h-1 w-10 rounded-full bg-line md:hidden" />
-      <div class="mb-4 flex items-start gap-3">
-        <h2 class="flex-1 font-serif text-xl leading-snug font-semibold">{{ anime?.title ?? '載入中…' }}</h2>
+      <!-- binding strip, like the top of a calendar page: which weekday this show belongs to -->
+      <div class="flex shrink-0 items-center gap-3 bg-[var(--binding)] px-5 py-2.5 text-white md:px-7">
+        <span class="h-1 w-10 rounded-full bg-white/40 md:hidden" aria-hidden="true" />
+        <span class="text-sm font-medium tracking-wide">{{ anime ? `每${WEEKDAYS[anime.weekday]}更新` : '作品資訊' }}</span>
         <button
           type="button"
-          class="grid size-8 shrink-0 place-items-center rounded-full text-muted hover:bg-surface-2"
+          class="ml-auto grid size-8 place-items-center rounded-full text-white/80 transition hover:bg-white/15 hover:text-white"
           aria-label="關閉"
           @click="emit('close')"
-        >✕</button>
+        ><Icon :d="close" :size="18" /></button>
       </div>
 
-      <p v-if="error" class="text-sm text-muted">無法載入（{{ error }}）</p>
+      <div class="overflow-y-auto px-5 pt-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))] md:px-7 md:pt-6 md:pb-7">
+        <p v-if="error" class="py-6 text-sm text-muted">無法載入（{{ error }}）</p>
 
-      <template v-if="anime">
-        <div class="mb-4 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted">
-          <span>{{ WEEKDAYS[anime.weekday] }}更新</span>
-          <span v-if="anime.latest_episode">最新：{{ formatEpisode(anime.latest_episode) }}</span>
-          <span>最後更新 {{ formatLong(anime.last_updated_date) }}</span>
-          <span>
-            {{ anime.start_season }}開播<template v-if="anime.premiere_date">（首播 {{ formatLong(anime.premiere_date) }}）</template>
-          </span>
+        <div v-else-if="!anime" class="animate-pulse space-y-4 py-1" aria-label="載入中">
+          <div class="h-7 w-3/4 rounded bg-surface-2" />
+          <div class="grid grid-cols-3 gap-2"><div v-for="n in 3" :key="n" class="h-16 rounded-lg bg-surface-2" /></div>
+          <div class="h-11 rounded-full bg-surface-2" />
+          <div class="space-y-2"><div v-for="n in 4" :key="n" class="h-4 rounded bg-surface-2" /></div>
         </div>
 
-        <button
-          type="button"
-          class="mb-5 w-full rounded-full py-2.5 text-sm font-semibold transition disabled:opacity-60"
-          :class="anime.is_tracked ? 'bg-accent text-on-accent' : 'border border-accent text-accent hover:bg-accent-soft'"
-          :disabled="saving"
-          @click="toggleTrack"
-        >
-          {{ anime.is_tracked ? '追蹤中（點擊取消）' : '追蹤這部作品' }}
-        </button>
+        <template v-else>
+          <h2 class="font-serif text-2xl leading-snug font-bold">{{ anime.title }}</h2>
 
-        <section class="mb-5">
-          <h3 class="mb-1.5 text-sm font-semibold text-muted">作品簡介</h3>
-          <div class="mb-2">
-            <StarRating :model-value="anime.rating" :disabled="savingRating" @update:model-value="rate" />
+          <dl class="mt-4 grid grid-cols-3 divide-x divide-line rounded-lg bg-surface-2/60 text-center">
+            <div class="px-2 py-3">
+              <dt class="text-xs text-muted">最新</dt>
+              <dd class="mt-1 font-serif text-lg leading-tight font-bold text-accent">
+                {{ anime.latest_episode ? formatEpisode(anime.latest_episode) : '—' }}
+              </dd>
+            </div>
+            <div class="px-2 py-3">
+              <dt class="text-xs text-muted">最後更新</dt>
+              <dd class="mt-1 text-sm leading-tight font-medium">{{ formatLong(anime.last_updated_date) }}</dd>
+            </div>
+            <div class="px-2 py-3">
+              <dt class="text-xs text-muted">開播</dt>
+              <dd class="mt-1 text-sm leading-tight font-medium">{{ anime.start_season }}</dd>
+              <dd v-if="anime.premiere_date" class="mt-0.5 text-[11px] text-muted">首播 {{ formatLong(anime.premiere_date) }}</dd>
+            </div>
+          </dl>
+
+          <!-- your part: follow it and rate it -->
+          <div class="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center">
+            <button
+              type="button"
+              class="flex flex-1 items-center justify-center gap-2 rounded-full py-2.5 text-sm font-semibold transition disabled:opacity-60"
+              :class="anime.is_tracked ? 'bg-accent text-on-accent hover:opacity-90' : 'border-2 border-accent text-accent hover:bg-accent-soft'"
+              :disabled="saving"
+              :aria-pressed="anime.is_tracked"
+              @click="toggleTrack"
+            >
+              <Icon :d="anime.is_tracked ? check : bookmark" :size="17" />
+              {{ anime.is_tracked ? '追蹤中（點擊取消）' : '追蹤這部作品' }}
+            </button>
+            <div class="flex justify-center sm:justify-start">
+              <StarRating :model-value="anime.rating" :disabled="savingRating" @update:model-value="rate" />
+            </div>
           </div>
-          <p class="whitespace-pre-line leading-relaxed">{{ anime.synopsis || '（無簡介）' }}</p>
-        </section>
 
-        <section class="mb-5">
-          <h3 class="mb-1.5 text-sm font-semibold text-muted">台灣觀看平台</h3>
-          <div v-if="anime.platforms.length" class="flex flex-wrap gap-2">
-            <template v-for="p in anime.platforms" :key="p.name">
-              <a
-                v-if="p.url"
-                :href="p.url"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="rounded-full border border-line px-3 py-1 text-sm hover:border-accent hover:text-accent"
-              >{{ p.name }} ↗</a>
-              <span v-else class="rounded-full border border-line px-3 py-1 text-sm">{{ p.name }}</span>
-            </template>
-          </div>
-          <p v-else class="text-sm text-muted">（無資料）</p>
-        </section>
+          <section class="mt-6">
+            <h3 class="mb-2 flex items-center gap-3 text-sm font-semibold text-muted">
+              作品簡介<span aria-hidden="true" class="h-px flex-1 bg-line" />
+            </h3>
+            <p class="whitespace-pre-line text-[15.5px] leading-[1.85]">{{ anime.synopsis || '（無簡介）' }}</p>
+          </section>
 
-        <a
-          v-if="anime.official_url"
-          :href="anime.official_url"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="inline-block text-sm text-accent hover:underline"
-        >官方網站 ↗</a>
-      </template>
+          <section class="mt-6">
+            <h3 class="mb-2 flex items-center gap-3 text-sm font-semibold text-muted">
+              台灣觀看平台<span aria-hidden="true" class="h-px flex-1 bg-line" />
+            </h3>
+            <div v-if="anime.platforms.length" class="grid gap-2 sm:grid-cols-2">
+              <component
+                :is="p.url ? 'a' : 'div'"
+                v-for="p in anime.platforms"
+                :key="p.name"
+                v-bind="p.url ? { href: p.url, target: '_blank', rel: 'noopener noreferrer' } : {}"
+                class="group flex items-center gap-3 rounded-lg border border-line px-3.5 py-2.5 transition"
+                :class="p.url && 'hover:border-accent hover:bg-accent-soft'"
+              >
+                <span class="grid size-8 shrink-0 place-items-center rounded-full bg-accent-soft text-accent">
+                  <Icon :d="play" :size="14" filled />
+                </span>
+                <span class="min-w-0 flex-1 truncate text-sm font-medium" :class="p.url && 'group-hover:text-accent'">{{ p.name }}</span>
+                <Icon v-if="p.url" :d="out" :size="15" class="shrink-0 text-muted group-hover:text-accent" />
+              </component>
+            </div>
+            <p v-else class="text-sm text-muted">（無資料）</p>
+          </section>
+
+          <a
+            v-if="anime.official_url"
+            :href="anime.official_url"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="mt-6 inline-flex items-center gap-1.5 text-sm font-medium text-accent hover:underline hover:underline-offset-4"
+          >官方網站<Icon :d="out" :size="14" /></a>
+        </template>
+      </div>
     </div>
   </div>
 </template>
