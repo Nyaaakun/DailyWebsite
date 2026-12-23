@@ -21,7 +21,7 @@ const ICONS = {
     :back-label="user ? '返回帳號' : '回到登入頁'"
   >
     <template #subtitle>
-      <p class="text-sm text-muted">最後更新：2026 年 12 月 22 日</p>
+      <p class="text-sm text-muted">最後更新：2026 年 12 月 23 日</p>
     </template>
 
     <p class="text-[15px]">Daily 是私人網站，只有管理者允許的 Google 帳號能登入。</p>
@@ -32,7 +32,8 @@ const ICONS = {
       <ul class="mt-2 space-y-1.5 text-[15px]">
         <li class="ok"><strong>不會</strong>取得你的 Google 密碼，也<strong>不會</strong>讀取 Gmail、雲端硬碟等資料。</li>
         <li class="ok">資料<strong>不出售、不做廣告、不給其他人</strong>。</li>
-        <li class="ok">追蹤和評分<strong>只有你看得到</strong>；管理者只看得到你訂閱了哪幾種 email 和最後登入時間。</li>
+        <li class="ok">追蹤<strong>只有你看得到</strong>；管理者只看得到你訂閱了哪幾種 email 和最後登入時間。</li>
+        <li class="ok">評分會和其他人一起算成<strong>平均分數</strong>，別人看不到你個人給幾分；但<strong>評分人數很少時可能被推算出來</strong>。</li>
         <li class="ok">隨時可以<strong>自己刪除帳號</strong>，資料立即永久刪除。</li>
       </ul>
     </div>
@@ -70,6 +71,7 @@ const ICONS = {
       <ul class="mt-2 space-y-1.5 text-[15px]">
         <li class="dot">確認你在允許名單上</li>
         <li class="dot">保存追蹤和評分，換裝置也看得到</li>
+        <li class="dot">把所有使用者的評分算成平均，顯示在作品資訊卡</li>
         <li class="dot">你<strong>有訂閱</strong>才寄每日新聞、追番提醒和 ACG 提醒</li>
       </ul>
     </section>

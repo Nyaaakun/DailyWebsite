@@ -6,7 +6,7 @@ const emit = defineEmits<{ 'update:modelValue': [value: number | null] }>()
 
 const hover = ref(0)
 const shown = computed(() => hover.value || props.modelValue || 0)
-const LABELS = ['', '不推', '普通', '還不錯', '好看', '神作']
+const LABELS = ['', '不推', '普通', '不錯', '好看', '神作']
 
 function pick(n: number) {
   emit('update:modelValue', n === props.modelValue ? null : n)

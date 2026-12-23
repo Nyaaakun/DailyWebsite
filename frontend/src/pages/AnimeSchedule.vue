@@ -16,9 +16,15 @@ const route = useRoute()
 const router = useRouter()
 const { data, loading, error, reload } = useFetch(api.schedule)
 
-const showTracked = computed(() => route.query.view === 'tracked')
-const setView = (tracked: boolean) =>
-  router.replace({ query: { ...route.query, view: tracked ? 'tracked' : undefined } })
+type View = 'schedule' | 'tracked' | 'all'
+const view = computed<View>(() => (route.query.view === 'tracked' || route.query.view === 'all' ? route.query.view : 'schedule'))
+const showTracked = computed(() => view.value === 'tracked')
+const setView = (v: View) => router.replace({ query: { ...route.query, view: v === 'schedule' ? undefined : v } })
+const TABS: { key: View; label: string }[] = [
+  { key: 'schedule', label: '週期表' },
+  { key: 'tracked', label: '追蹤清單' },
+  { key: 'all', label: '全部作品' },
+]
 
 const tracked = ref<Tracked | null>(null)
 const trackedError = ref<string | null>(null)
@@ -33,9 +39,24 @@ async function loadTracked() {
 loadTracked()
 watch(showTracked, (on) => on && loadTracked())
 
+
+// Every show by season: loaded the first time the tab is opened.
+const allShows = ref<Tracked | null>(null)
+const allError = ref<string | null>(null)
+async function loadAll() {
+  allError.value = null
+  try {
+    allShows.value = await api.allAnime()
+  } catch (e) {
+    allError.value = e instanceof Error ? e.message : String(e)
+  }
+}
+watch(view, (v) => v === 'all' && loadAll(), { immediate: true })
+
 function onChanged() {
   reload()
-  if (showTracked.value) loadTracked()
+  loadTracked()
+  if (view.value === 'all') loadAll()
 }
 
 const trackedOnly = ref(false)
@@ -64,21 +85,15 @@ function close() {
 
       <div class="flex rounded-full border border-line bg-surface p-0.5 text-sm" role="tablist">
         <button
+          v-for="t in TABS"
+          :key="t.key"
           type="button"
           role="tab"
-          :aria-selected="!showTracked"
+          :aria-selected="view === t.key"
           class="rounded-full px-3.5 py-1 transition"
-          :class="!showTracked ? 'bg-accent font-medium text-on-accent' : 'text-muted hover:text-fg'"
-          @click="setView(false)"
-        >週期表</button>
-        <button
-          type="button"
-          role="tab"
-          :aria-selected="showTracked"
-          class="rounded-full px-3.5 py-1 transition"
-          :class="showTracked ? 'bg-accent font-medium text-on-accent' : 'text-muted hover:text-fg'"
-          @click="setView(true)"
-        >追蹤清單<span v-if="tracked" class="ml-1 text-xs opacity-80">{{ tracked.total }}</span></button>
+          :class="view === t.key ? 'bg-accent font-medium text-on-accent' : 'text-muted hover:text-fg'"
+          @click="setView(t.key)"
+        >{{ t.label }}<span v-if="t.key === 'tracked' && tracked" class="ml-1 text-xs opacity-80">{{ tracked.total }}</span></button>
       </div>
 
       <SubscribeButton kind="anime" class="sm:ml-auto" />
@@ -86,7 +101,7 @@ function close() {
       <div class="flex w-full items-center gap-2">
         <AnimeSearch class="min-w-0 flex-1" @select="open" />
         <button
-          v-if="!showTracked"
+          v-if="view === 'schedule'"
           type="button"
           :aria-pressed="trackedOnly"
           class="shrink-0 rounded-full border px-3.5 py-1.5 text-sm transition"
@@ -101,9 +116,14 @@ function close() {
       <TrackedList v-if="tracked" :data="tracked" @open="open" />
     </template>
 
-    <StateMessage v-if="!showTracked" :loading="loading && !data" :error="error" skeleton="grid" @retry="reload" />
+    <template v-if="view === 'all'">
+      <StateMessage :loading="!allShows && !allError" :error="allError" skeleton="grid" @retry="loadAll" />
+      <TrackedList v-if="allShows" :data="allShows" mode="all" @open="open" />
+    </template>
 
-    <template v-if="data && !showTracked">
+    <StateMessage v-if="view === 'schedule'" :loading="loading && !data" :error="error" skeleton="grid" @retry="reload" />
+
+    <template v-if="data && view === 'schedule'">
       <!-- Wide screens: seven lanes, one per weekday; today's lane is tinted. -->
       <div class="hidden gap-3 xl:grid xl:grid-cols-7">
         <section

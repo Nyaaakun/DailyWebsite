@@ -81,7 +81,7 @@ const today = { year: now.getFullYear(), month: `${now.getMonth() + 1} 月`, day
           </svg>
           使用 Google 帳號登入
         </a>
-        <p class="mt-4 text-center text-xs leading-relaxed text-muted">登入後會一直保持登入，你的追蹤和評分只有你看得到。</p>
+        <p class="mt-4 text-center text-xs leading-relaxed text-muted">登入後會一直保持登入，你的追蹤只有你看得到，評分只會以所有人的平均顯示。</p>
       </section>
     </Leaf>
   </div>

@@ -53,6 +53,8 @@ export interface AnimeDetail {
   start_season: string
   is_tracked: boolean
   rating: number | null
+  avg_rating: number | null
+  rating_count: number
   platforms: { name: string; url: string | null }[]
 }
 

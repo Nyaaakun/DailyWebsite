@@ -1,6 +1,6 @@
 from datetime import date as Date, timedelta
 
-from sqlmodel import Session, col, select
+from sqlmodel import Session, col, func, select
 
 from app.auth.models import UserAnime
 from app.config import settings
@@ -158,6 +158,34 @@ def season_label(d: Date) -> str:
     return f"{year} {SEASON_NAMES[q]}季"
 
 
+def _by_season(items: list[Anime], tracked: set[int], ratings: dict[int, int | None], key) -> TrackedOut:
+    """Group shows by the season they started in, newest season first; `key` orders shows within a season."""
+    groups: dict[tuple[int, int], list[Anime]] = {}
+    for a in items:
+        groups.setdefault(season_of(start_date(a)), []).append(a)
+    seasons = [
+        TrackedSeasonOut(
+            key=f"{year}-{q + 1}",
+            label=f"{year} {SEASON_NAMES[q]}季",
+            months=SEASON_MONTHS[q],
+            items=[
+                AnimeCardOut(
+                    id=a.id,
+                    title=a.title,
+                    latest_episode=a.latest_episode,
+                    last_updated_date=a.last_updated_date,
+                    is_tracked=a.id in tracked,
+                    is_stale=False,
+                    rating=ratings.get(a.id),
+                )
+                for a in sorted(groups[(year, q)], key=key)
+            ],
+        )
+        for (year, q) in sorted(groups, reverse=True)
+    ]
+    return TrackedOut(total=len(items), seasons=seasons)
+
+
 def tracked(session: Session, user_id: int) -> TrackedOut:
     rows = session.exec(
         select(Anime, UserAnime.rating)
@@ -166,36 +194,29 @@ def tracked(session: Session, user_id: int) -> TrackedOut:
     ).all()
     items = [a for a, _ in rows]
     ratings = {a.id: r for a, r in rows}
-    groups: dict[tuple[int, int], list[Anime]] = {}
-    for a in items:
-        groups.setdefault(season_of(start_date(a)), []).append(a)
+    return _by_season(items, {a.id for a in items}, ratings, lambda a: (-(ratings[a.id] or 0), start_date(a), a.title))
 
-    seasons = []
-    for (year, q) in sorted(groups, reverse=True):
-        rows = sorted(groups[(year, q)], key=lambda a: (-(ratings[a.id] or 0), start_date(a), a.title))
-        seasons.append(
-            TrackedSeasonOut(
-                key=f"{year}-{q + 1}",
-                label=f"{year} {SEASON_NAMES[q]}季",
-                months=SEASON_MONTHS[q],
-                items=[
-                    AnimeCardOut(
-                        id=a.id,
-                        title=a.title,
-                        latest_episode=a.latest_episode,
-                        last_updated_date=a.last_updated_date,
-                        is_tracked=True,
-                        is_stale=False,
-                        rating=ratings[a.id],
-                    )
-                    for a in rows
-                ],
-            )
+
+def all_by_season(session: Session, user_id: int) -> TrackedOut:
+    """Every show ever imported, hidden ones included, with this user's tracking and ratings."""
+    items = list(session.exec(select(Anime)).all())
+    states = session.exec(select(UserAnime).where(UserAnime.user_id == user_id)).all()
+    tracked = {s.anime_id for s in states if s.is_tracked}
+    ratings = {s.anime_id: s.rating for s in states}
+    return _by_season(items, tracked, ratings, lambda a: (start_date(a), a.title))
+
+
+def rating_stats(session: Session, anime_id: int) -> tuple[float | None, int]:
+    """Average of every user's rating for a show, and how many rated it."""
+    avg, count = session.exec(
+        select(func.avg(UserAnime.rating), func.count(UserAnime.rating)).where(
+            UserAnime.anime_id == anime_id, col(UserAnime.rating).is_not(None)
         )
-    return TrackedOut(total=len(items), seasons=seasons)
+    ).one()
+    return (round(float(avg), 1) if count else None), count
 
 
-def to_detail(a: Anime, state: UserAnime | None) -> AnimeDetailOut:
+def to_detail(a: Anime, state: UserAnime | None, stats: tuple[float | None, int] = (None, 0)) -> AnimeDetailOut:
     return AnimeDetailOut(
         id=a.id,
         title=a.title,
@@ -208,6 +229,8 @@ def to_detail(a: Anime, state: UserAnime | None) -> AnimeDetailOut:
         start_season=season_label(start_date(a)),
         is_tracked=bool(state and state.is_tracked),
         rating=state.rating if state else None,
+        avg_rating=stats[0],
+        rating_count=stats[1],
         platforms=[PlatformOut(name=p.name, url=p.url) for p in a.platforms],
     )
 

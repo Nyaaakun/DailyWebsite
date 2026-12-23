@@ -38,12 +38,19 @@ def tracked(user: User = Depends(current_user), session: Session = Depends(get_s
     return service.tracked(session, user.id)
 
 
+@router.get("/all", response_model=TrackedOut)
+def all_anime(user: User = Depends(current_user), session: Session = Depends(get_session)):
+    return service.all_by_season(session, user.id)
+
+
 @router.get("/{anime_id}", response_model=AnimeDetailOut)
 def detail(anime_id: int, user: User = Depends(current_user), session: Session = Depends(get_session)):
     anime = session.get(Anime, anime_id)
     if not anime:
         raise HTTPException(404, "Anime not found")
-    return service.to_detail(anime, service.get_state(session, user.id, anime.id))
+    return service.to_detail(
+        anime, service.get_state(session, user.id, anime.id), service.rating_stats(session, anime.id)
+    )
 
 
 @router.patch("/{anime_id}/track", response_model=AnimeDetailOut)
@@ -54,7 +61,7 @@ def track(
     if not anime:
         raise HTTPException(404, "Anime not found")
     state = service.update_state(session, user.id, anime, is_tracked=body.is_tracked)
-    return service.to_detail(anime, state)
+    return service.to_detail(anime, state, service.rating_stats(session, anime.id))
 
 
 @router.put("/{anime_id}/rating", response_model=AnimeDetailOut)
@@ -65,4 +72,4 @@ def rate(
     if not anime:
         raise HTTPException(404, "Anime not found")
     state = service.update_state(session, user.id, anime, rating=body.rating)
-    return service.to_detail(anime, state)
+    return service.to_detail(anime, state, service.rating_stats(session, anime.id))

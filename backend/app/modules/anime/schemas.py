@@ -55,6 +55,8 @@ class AnimeDetailOut(BaseModel):
     start_season: str
     is_tracked: bool
     rating: int | None
+    avg_rating: float | None = None  # everyone's ratings, rounded to one decimal
+    rating_count: int = 0
     platforms: list[PlatformOut]
 
 

@@ -37,6 +37,7 @@ export const api = {
     request<AnimeDetail>(`/api/anime/${id}/rating`, { method: 'PUT', body: JSON.stringify({ rating }) }),
   searchAnime: (q: string) => request<AnimeSearchItem[]>(`/api/anime/search?q=${encodeURIComponent(q)}`),
   trackedAnime: () => request<Tracked>('/api/anime/tracked'),
+  allAnime: () => request<Tracked>('/api/anime/all'),
   track: (id: number, isTracked: boolean) =>
     request<AnimeDetail>(`/api/anime/${id}/track`, {
       method: 'PATCH',

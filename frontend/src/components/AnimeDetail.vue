@@ -140,6 +140,19 @@ const close = 'M6 6l12 12M18 6 6 18'
             </div>
           </div>
 
+          <!-- everyone's ratings together -->
+          <p class="mt-3 flex items-center justify-center gap-2 text-sm text-muted sm:justify-end">
+            <template v-if="anime.avg_rating !== null">
+              所有使用者平均
+              <span class="flex text-[15px] leading-none tracking-[-0.05em]" aria-hidden="true">
+                <span v-for="n in 5" :key="n" :class="n <= Math.round(anime.avg_rating) ? 'text-amber-400' : 'text-line'">★</span>
+              </span>
+              <strong class="font-serif text-base text-fg tabular-nums">{{ anime.avg_rating.toFixed(1) }}</strong>
+              <span class="tabular-nums">（{{ anime.rating_count }} 人評分）</span>
+            </template>
+            <template v-else>還沒有人評分</template>
+          </p>
+
           <section class="mt-6">
             <h3 class="mb-2 flex items-center gap-3 text-sm font-semibold text-muted">
               作品簡介<span aria-hidden="true" class="h-px flex-1 bg-line" />

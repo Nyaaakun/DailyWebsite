@@ -3,7 +3,9 @@ import { computed } from 'vue'
 import type { Tracked } from '../api/types'
 import AnimeCard from './AnimeCard.vue'
 
-const props = defineProps<{ data: Tracked }>()
+// mode "tracked": your tracked shows with ratings; mode "all": every show, tracked ones marked blue.
+const props = defineProps<{ data: Tracked; mode?: 'tracked' | 'all' }>()
+const all = computed(() => props.mode === 'all')
 defineEmits<{ open: [id: number] }>()
 
 // "2026 秋季" → year and the one-character season name, which becomes the big tab beside each season.
@@ -15,6 +17,7 @@ const parts = (label: string) => {
 const now = new Date()
 const currentKey = `${now.getFullYear()}-${Math.floor(now.getMonth() / 3) + 1}`
 
+const trackedCount = computed(() => props.data.seasons.flatMap((s) => s.items).filter((i) => i.is_tracked).length)
 const rated = computed(() => props.data.seasons.flatMap((s) => s.items).filter((i) => i.rating))
 const average = computed(() =>
   rated.value.length ? (rated.value.reduce((n, i) => n + (i.rating ?? 0), 0) / rated.value.length).toFixed(1) : null,
@@ -24,15 +27,19 @@ const average = computed(() =>
 <template>
   <div>
     <div v-if="!data.total" class="rounded-lg bg-surface px-6 py-14 text-center shadow-[0_1px_0_var(--border)] ring-1 ring-line">
-      <p class="font-serif text-lg font-semibold">還沒有追蹤任何作品</p>
-      <p class="mt-1 text-sm text-muted">點開作品資訊卡，按「追蹤這部作品」就會出現在這裡。</p>
+      <template v-if="all"><p class="font-serif text-lg font-semibold">還沒有任何作品</p></template>
+      <template v-else>
+        <p class="font-serif text-lg font-semibold">還沒有追蹤任何作品</p>
+        <p class="mt-1 text-sm text-muted">點開作品資訊卡，按「追蹤這部作品」就會出現在這裡。</p>
+      </template>
     </div>
 
     <template v-else>
       <p class="mb-6 flex flex-wrap items-baseline gap-x-5 gap-y-1 text-sm text-muted">
         <span>共 <strong class="font-serif text-lg text-fg tabular-nums">{{ data.total }}</strong> 部</span>
-        <span>已評分 <strong class="font-serif text-lg text-fg tabular-nums">{{ rated.length }}</strong> 部</span>
-        <span v-if="average">平均 <strong class="font-serif text-lg text-amber-500 tabular-nums">★ {{ average }}</strong></span>
+        <span v-if="all">追蹤 <strong class="font-serif text-lg text-accent tabular-nums">{{ trackedCount }}</strong> 部</span>
+        <span v-if="!all">已評分 <strong class="font-serif text-lg text-fg tabular-nums">{{ rated.length }}</strong> 部</span>
+        <span v-if="!all && average">平均 <strong class="font-serif text-lg text-amber-500 tabular-nums">★ {{ average }}</strong></span>
       </p>
 
       <ol class="relative">
@@ -58,13 +65,15 @@ const average = computed(() =>
           </div>
 
           <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-            <AnimeCard v-for="i in s.items" :key="i.id" :item="i" show-rating plain @open="$emit('open', $event)" />
+            <AnimeCard v-for="i in s.items" :key="i.id" :item="i" :show-rating="!all" :plain="!all" @open="$emit('open', $event)" />
           </div>
         </li>
       </ol>
 
       <p class="mt-2 text-xs leading-relaxed text-muted md:pl-[6.5rem]">
-        依開始播放季度排列（最新在上），同一季依評價高低排序，未評價的排在最後。季度以首播日判斷；沒有首播日的作品，以第一次匯入的日期推算。
+        <template v-if="all">列出曾經匯入的所有作品（包含週期表已隱藏的），依開始播放季度排列（最新在上），同一季依首播日排序。淺藍底的是你追蹤的作品。</template>
+        <template v-else>依開始播放季度排列（最新在上），同一季依評價高低排序，未評價的排在最後。</template>
+        季度以首播日判斷；沒有首播日的作品，以第一次匯入的日期推算。
       </p>
     </template>
   </div>
