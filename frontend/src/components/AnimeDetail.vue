@@ -157,14 +157,23 @@ const close = 'M6 6l12 12M18 6 6 18'
                 v-for="p in anime.platforms"
                 :key="p.name"
                 v-bind="p.url ? { href: p.url, target: '_blank', rel: 'noopener noreferrer' } : {}"
-                class="group flex items-center gap-3 rounded-lg border border-line px-3.5 py-2.5 transition"
-                :class="p.url && 'hover:border-accent hover:bg-accent-soft'"
+                class="group flex items-center gap-3 rounded-lg px-3.5 py-2.5 transition"
+                :class="p.url
+                  ? 'border border-accent/40 bg-accent-soft/60 hover:border-accent hover:bg-accent-soft'
+                  : 'border border-dashed border-line'"
               >
-                <span class="grid size-8 shrink-0 place-items-center rounded-full bg-accent-soft text-accent">
-                  <Icon :d="play" :size="14" filled />
+                <!-- with a link: solid blue play button; without: grey outline -->
+                <span
+                  class="grid size-8 shrink-0 place-items-center rounded-full"
+                  :class="p.url ? 'bg-accent text-on-accent' : 'border border-line text-muted'"
+                >
+                  <Icon :d="play" :size="14" :filled="!!p.url" />
                 </span>
-                <span class="min-w-0 flex-1 truncate text-sm font-medium" :class="p.url && 'group-hover:text-accent'">{{ p.name }}</span>
-                <Icon v-if="p.url" :d="out" :size="15" class="shrink-0 text-muted group-hover:text-accent" />
+                <span class="min-w-0 flex-1">
+                  <span class="block truncate text-sm font-medium" :class="p.url ? 'group-hover:text-accent' : 'text-muted'">{{ p.name }}</span>
+                  <span class="block text-xs" :class="p.url ? 'text-accent' : 'text-muted'">{{ p.url ? '前往觀看' : '沒有連結，請自行到平台搜尋' }}</span>
+                </span>
+                <Icon v-if="p.url" :d="out" :size="15" class="shrink-0 text-accent" />
               </component>
             </div>
             <p v-else class="text-sm text-muted">（無資料）</p>
