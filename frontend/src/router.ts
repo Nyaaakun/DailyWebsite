@@ -20,7 +20,13 @@ export const router = createRouter({
     { path: '/admin', component: () => import('./pages/Admin.vue'), meta: { admin: true } },
     { path: '/:pathMatch(.*)*', redirect: '/' },
   ],
-  scrollBehavior: (_to, _from, saved) => saved ?? { top: 0 },
+  scrollBehavior(to, from, saved) {
+    if (saved) return saved
+    // Opening or closing a detail card only changes ?id= on the same page: stay where you were.
+    const others = (q: typeof to.query) => JSON.stringify({ ...q, id: undefined })
+    if (to.path === from.path && to.query.id !== from.query.id && others(to.query) === others(from.query)) return false
+    return { top: 0 }
+  },
 })
 
 router.beforeEach(async (to) => {
