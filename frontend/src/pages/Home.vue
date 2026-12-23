@@ -71,26 +71,27 @@ const chevron = 'M9 6l6 6-6 6'
           :to="s.link"
           class="group flex flex-col overflow-hidden rounded-xl bg-surface shadow-[0_1px_0_var(--border)] ring-1 ring-line transition hover:-translate-y-0.5 hover:shadow-lg hover:ring-accent sm:flex-row"
         >
-          <!-- picture side; shows without a picture get the section's icon on a tinted panel -->
-          <div class="relative aspect-[16/9] shrink-0 overflow-hidden bg-accent-soft sm:aspect-auto sm:w-[38%]">
+          <!-- only ACG has pictures; the other sections are text cards -->
+          <div
+            v-if="s.feature === 'acg' && s.image_url && !broken.has(i)"
+            class="relative aspect-[16/9] shrink-0 overflow-hidden bg-surface-2 sm:aspect-auto sm:w-[38%]"
+          >
             <img
-              v-if="s.image_url && !broken.has(i)"
               :src="s.image_url"
               alt=""
               referrerpolicy="no-referrer"
               class="absolute inset-0 size-full object-cover transition duration-500 group-hover:scale-105"
               @error="broken.add(i)"
             />
-            <div v-else class="absolute inset-0 flex items-center justify-center text-accent/70">
-              <Icon :d="featureByKey(s.feature)?.icon ?? ''" :size="64" />
-            </div>
-            <span class="absolute top-3 left-3 flex items-center gap-1 rounded-full bg-surface/90 px-2.5 py-1 text-xs font-medium text-accent shadow-sm backdrop-blur">
-              <Icon :d="featureByKey(s.feature)?.icon ?? ''" :size="14" />{{ featureByKey(s.feature)?.label }}
-            </span>
           </div>
 
           <div class="flex min-w-0 flex-1 flex-col p-5 md:p-6">
-            <p class="text-xs text-muted">{{ formatLong(s.date) }}</p>
+            <p class="flex items-center gap-1.5 text-xs text-muted">
+              <span class="flex items-center gap-1 font-medium text-accent">
+                <Icon :d="featureByKey(s.feature)?.icon ?? ''" :size="15" />{{ featureByKey(s.feature)?.label }}
+              </span>
+              <span>{{ formatLong(s.date) }}</span>
+            </p>
             <h2 class="mt-1 flex items-baseline gap-2">
               <span class="font-serif text-xl font-bold md:text-2xl">{{ split(s.heading).title }}</span>
               <span class="text-sm text-muted tabular-nums">{{ split(s.heading).count }}</span>
@@ -103,7 +104,7 @@ const chevron = 'M9 6l6 6-6 6'
               <li v-for="(line, j) in s.lines" :key="j" class="flex gap-2.5">
                 <span v-if="s.feature === 'news'" class="w-3.5 shrink-0 font-serif font-bold text-muted tabular-nums">{{ j + 1 }}</span>
                 <span v-else class="mt-[0.45rem] size-1.5 shrink-0 rounded-full bg-accent" />
-                <span class="min-w-0 truncate" :title="line">{{ line }}</span>
+                <span class="min-w-0" :class="s.feature === 'acg' && 'truncate'" :title="line">{{ line }}</span>
               </li>
             </component>
 

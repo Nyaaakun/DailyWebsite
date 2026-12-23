@@ -280,9 +280,17 @@ const bell = 'M6 16V11a6 6 0 0 1 12 0v5l2 2H4l2-2ZM10 20a2 2 0 0 0 4 0'
                 />
               </component>
             </template>
-            <div v-else class="flex size-full items-center justify-center text-muted/40">
-              <Icon :d="KIND_ICON[e.item.kind]" :size="64" />
-            </div>
+            <component
+              :is="e.item.url ? 'a' : 'div'"
+              v-else
+              :href="e.item.url || undefined"
+              target="_blank"
+              rel="noopener noreferrer"
+              tabindex="-1"
+              class="flex size-full items-center justify-center text-muted/40 transition-colors hover:text-accent/60"
+            >
+              <Icon :d="KIND_ICON[e.item.kind]" :size="64" class="transition duration-300 group-hover:scale-105" />
+            </component>
 
             <!-- date tag, like a torn-off calendar corner -->
             <div
