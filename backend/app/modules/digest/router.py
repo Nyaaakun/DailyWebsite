@@ -20,6 +20,7 @@ class Slide(BaseModel):
     date: Date
     heading: str
     lines: list[str]
+    line_links: list[str] = []
     image_url: str | None
     link: str
 
@@ -43,9 +44,10 @@ def today(user: User = Depends(current_user), session: Session = Depends(get_ses
                     feature="news",
                     date=day.date,
                     heading=f"{label} · {len(articles)} 則",
-                    lines=[a.title for a in articles[:3]],
+                    lines=[a.title for a in articles],
+                    line_links=[f"/news/{a.id}" for a in articles],
                     image_url=next((a.image_url for a in articles if a.image_url), None),
-                    link=f"/news/{articles[0].id}",
+                    link="/news",
                 )
             )
 

@@ -23,7 +23,7 @@ const split = (h: string) => {
   const [title, count = ''] = h.split(' · ')
   return { title, count }
 }
-const action = (f: string) => (f === 'news' ? '從第一則開始讀' : f === 'acg' ? '看全部 ACG 新品與活動' : '打開週期表')
+const action = (f: string) => (f === 'news' ? '看所有新聞' : f === 'acg' ? '看全部 ACG 新品與活動' : '打開週期表')
 
 const broken = reactive(new Set<number>())
 const chevron = 'M9 6l6 6-6 6'
@@ -65,16 +65,17 @@ const chevron = 'M9 6l6 6-6 6'
       />
 
       <div class="space-y-5">
-        <RouterLink
+        <article
           v-for="(s, i) in data?.slides"
           :key="i"
-          :to="s.link"
-          class="group flex flex-col overflow-hidden rounded-xl bg-surface shadow-[0_1px_0_var(--border)] ring-1 ring-line transition hover:-translate-y-0.5 hover:shadow-lg hover:ring-accent sm:flex-row"
+          class="flex flex-col overflow-hidden rounded-xl bg-surface shadow-[0_1px_0_var(--border)] ring-1 ring-line sm:flex-row"
         >
           <!-- only ACG has pictures; the other sections are text cards -->
-          <div
+          <RouterLink
             v-if="s.feature === 'acg' && s.image_url && !broken.has(i)"
-            class="relative aspect-[16/9] shrink-0 overflow-hidden bg-surface-2 sm:aspect-auto sm:w-[38%]"
+            :to="s.link"
+            tabindex="-1"
+            class="group relative aspect-[16/9] shrink-0 overflow-hidden bg-surface-2 sm:aspect-auto sm:w-[38%]"
           >
             <img
               :src="s.image_url"
@@ -83,7 +84,7 @@ const chevron = 'M9 6l6 6-6 6'
               class="absolute inset-0 size-full object-cover transition duration-500 group-hover:scale-105"
               @error="broken.add(i)"
             />
-          </div>
+          </RouterLink>
 
           <div class="flex min-w-0 flex-1 flex-col p-5 md:p-6">
             <p class="flex items-center gap-1.5 text-xs text-muted">
@@ -99,20 +100,34 @@ const chevron = 'M9 6l6 6-6 6'
 
             <component
               :is="s.feature === 'news' ? 'ol' : 'ul'"
-              class="mt-3 mb-4 space-y-1.5 text-[15px] leading-snug"
+              class="mt-3 mb-4 space-y-0.5 text-[15px] leading-snug"
             >
-              <li v-for="(line, j) in s.lines" :key="j" class="flex gap-2.5">
-                <span v-if="s.feature === 'news'" class="w-3.5 shrink-0 font-serif font-bold text-muted tabular-nums">{{ j + 1 }}</span>
-                <span v-else class="mt-[0.45rem] size-1.5 shrink-0 rounded-full bg-accent" />
-                <span class="min-w-0" :class="s.feature === 'acg' && 'truncate'" :title="line">{{ line }}</span>
+              <li v-for="(line, j) in s.lines" :key="j">
+                <component
+                  :is="s.line_links?.[j] ? 'RouterLink' : 'div'"
+                  :to="s.line_links?.[j]"
+                  class="group/line -mx-2 flex gap-2.5 rounded-md px-2 py-1"
+                  :class="s.line_links?.[j] && 'transition-colors hover:bg-accent-soft'"
+                >
+                  <span v-if="s.feature === 'news'" class="w-3.5 shrink-0 font-serif font-bold text-muted tabular-nums">{{ j + 1 }}</span>
+                  <span v-else class="mt-[0.45rem] size-1.5 shrink-0 rounded-full bg-accent" />
+                  <span
+                    class="min-w-0"
+                    :class="[s.feature === 'acg' && 'truncate', s.line_links?.[j] && 'group-hover/line:text-accent']"
+                    :title="line"
+                  >{{ line }}</span>
+                </component>
               </li>
             </component>
 
-            <span class="mt-auto inline-flex items-center gap-1 self-start text-sm font-medium text-accent">
+            <RouterLink
+              :to="s.link"
+              class="group mt-auto inline-flex items-center gap-1 self-start rounded-full text-sm font-medium text-accent hover:underline hover:underline-offset-4"
+            >
               {{ action(s.feature) }}<Icon :d="chevron" :size="15" class="transition-transform group-hover:translate-x-0.5" />
-            </span>
+            </RouterLink>
           </div>
-        </RouterLink>
+        </article>
       </div>
     </div>
   </div>
