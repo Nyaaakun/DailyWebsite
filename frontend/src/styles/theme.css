@@ -105,6 +105,11 @@ body::before {
   border-radius: 6px;
 }
 
+/* Search fields show focus with their own border colour; the thick outline inside the pill looked out of place. */
+input[type="search"]:focus-visible {
+  outline: none;
+}
+
 .no-scrollbar {
   scrollbar-width: none;
 }

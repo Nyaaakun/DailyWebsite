@@ -12,6 +12,14 @@ class PlatformIn(InputModel):
     url: WebUrl | None = None
 
 
+def _drop_bad_image(v: str | None) -> str | None:
+    # A bad image link only drops the image; it must not fail the whole file.
+    try:
+        return check_image_url(v) if v else None
+    except ValueError:
+        return None
+
+
 class AnimeItemIn(InputModel):
     title: str = Field(min_length=1, max_length=200)
     episode: Annotated[str, Field(max_length=50)] | int | None = ""
@@ -24,11 +32,28 @@ class AnimeItemIn(InputModel):
     @field_validator("image_url")
     @classmethod
     def _image(cls, v: str | None) -> str | None:
-        # A bad image link only drops the image; it must not fail the whole file.
-        try:
-            return check_image_url(v) if v else None
-        except ValueError:
-            return None
+        return _drop_bad_image(v)
+
+
+class AnimeInfoItemIn(InputModel):
+    """Backfill for a show that already exists: no episode, never touches its weekday or update date."""
+
+    title: str = Field(min_length=1, max_length=200)
+    synopsis: str | None = Field(default="", max_length=5000)
+    official_url: WebUrl | None = None
+    image_url: str | None = None
+    premiere_date: Date | None = None
+    platforms: list[PlatformIn] | None = []
+
+    @field_validator("image_url")
+    @classmethod
+    def _image(cls, v: str | None) -> str | None:
+        return _drop_bad_image(v)
+
+
+class AnimeInfoIngest(InputModel):
+    type: str = "anime_info"
+    items: list[AnimeInfoItemIn] = Field(max_length=1000)
 
 
 class AnimeIngest(InputModel):

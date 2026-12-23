@@ -11,6 +11,7 @@ from app.modules.anime.schemas import (
     AnimeCardOut,
     AnimeDetailOut,
     AnimeIngest,
+    AnimeInfoIngest,
     AnimeSearchOut,
     PlatformOut,
     ScheduleOut,
@@ -61,6 +62,63 @@ def ingest_anime(session: Session, payload: AnimeIngest) -> int:
             f"匯入檔日期：{payload.date.isoformat()}\n被略過的作品：\n" + "\n".join(f"  {s}" for s in skipped),
         )
     return count
+
+
+def ingest_anime_info(session: Session, payload: AnimeInfoIngest) -> int:
+    """Fill in details (picture, platforms, site, synopsis, premiere) of shows that already exist.
+
+    Unlike a daily import it never changes the weekday, update date or episode, so the schedule and
+    the tracked-show mail are unaffected. Titles that do not exist yet are skipped and reported.
+    """
+    count = 0
+    missing: list[str] = []
+    for item in payload.items:
+        title = item.title.strip()
+        anime = session.exec(select(Anime).where(Anime.title == title)).first()
+        if not anime:
+            missing.append(title)
+            continue
+        sent = item.model_fields_set
+        if "synopsis" in sent:
+            anime.synopsis = item.synopsis or ""
+        if "official_url" in sent:
+            anime.official_url = item.official_url
+        # Backfill only adds or replaces a picture: null or an unusable link keeps the one already there.
+        if item.image_url:
+            anime.image_url = item.image_url
+        if "premiere_date" in sent:
+            anime.premiere_date = item.premiere_date
+        if "platforms" in sent:
+            anime.platforms = [AnimePlatform(name=p.name, url=p.url) for p in item.platforms or []]
+        anime.updated_at = now()
+        count += 1
+    session.commit()
+    if missing:
+        from app.alerts import service as alerts
+
+        alerts.warning(
+            "補資料時有作品找不到",
+            "anime_info 只會更新已經存在的作品，下列名稱在網站上找不到，已略過（請確認寫法和每日匯入一致）：
+"
+            + "
+".join(f"  {t}" for t in missing),
+        )
+    return count
+
+
+def known(session: Session) -> list[dict]:
+    """Compact list of every show, written locally so Claude Schedule can backfill with exact titles."""
+    return [
+        {
+            "title": a.title,
+            "last_updated_date": a.last_updated_date,
+            "premiere_date": a.premiere_date,
+            "has_image": bool(a.image_url),
+            "has_official_url": bool(a.official_url),
+            "platforms": [{"name": p.name, "has_url": bool(p.url)} for p in a.platforms],
+        }
+        for a in session.exec(select(Anime).order_by(Anime.title)).all()
+    ]
 
 
 def tracked_ids(session: Session, user_id: int) -> set[int]:

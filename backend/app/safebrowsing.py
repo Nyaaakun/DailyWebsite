@@ -88,7 +88,7 @@ def check(urls: list[str]) -> set[str] | None:
 
 
 URL_FIELDS = ("url", "image_url", "official_url")
-KIND_NAMES = {"news": "新聞", "anime": "動畫", "acg": "ACG"}
+KIND_NAMES = {"news": "新聞", "anime": "動畫", "anime_info": "動畫補資料", "acg": "ACG"}
 
 
 def _norm(u: str) -> str:

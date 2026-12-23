@@ -130,6 +130,39 @@ curl -X POST https://<網站>/api/ingest -H "X-API-Key: <key>" -H "Content-Type:
 
 ---
 
+## 三之二、動畫補資料格式（type = "anime_info"）
+
+替**已經存在**的作品補上或修正資料（宣傳圖、觀看平台、官網、簡介、首播日），一次可以送很多部。
+
+和每日的 `anime` 匯入不同：**不會**改作品的星期、最後更新日期和集數，所以週期表不會變、追番提醒信也不會因此多列作品。網站上找不到的 `title` 會略過，並寄一封警報列出名稱。
+
+```json
+{
+  "type": "anime_info",
+  "items": [
+    {
+      "title": "葬送的芙莉蓮 第二季",
+      "image_url": "https://官方宣傳圖.jpg",
+      "platforms": [
+        { "name": "巴哈姆特動畫瘋", "url": "https://ani.gamer.com.tw/..." },
+        { "name": "Netflix", "url": "https://www.netflix.com/..." }
+      ]
+    }
+  ]
+}
+```
+
+| 欄位 | 必填 | 說明 |
+|---|---|---|
+| `type` | ✔ | 固定 `"anime_info"` |
+| `items` | ✔ | 要補資料的作品，最多 1000 部 |
+| `title` | ✔ | 必須和網站上的名稱**一字不差**（見 `inbox\state\anime_items.json`） |
+| `image_url`、`official_url`、`synopsis`、`premiere_date`、`platforms` | | 規則和 `anime` 格式一樣 |
+
+覆蓋規則和 `anime` 一樣：有給的欄位才改，沒給的保留；送 `null` 會清空。**例外是 `image_url`**：送 `null` 或不合規則的網址都會被忽略，保留原本的圖（補資料只會新增或換圖，不會刪圖）。`platforms` 有給時整組替換（所以要列出**全部**平台，不能只列要補網址的那一個）。不能放 `episode` 或 `date`。
+
+---
+
 ## 四、ACG 新品與活動格式（type = "acg"）
 
 每天一個檔案，內容是「**新出現或有變動的項目**」，不用每次重送全部。沒有變動的日子可以不產生檔案。
@@ -237,4 +270,28 @@ curl -X POST https://<網站>/api/ingest -H "X-API-Key: <key>" -H "Content-Type:
 > - `title`、`summary` 用繁體中文，`summary` 一兩句就好。
 > - 宣傳圖 `image_url`：新項目和 `has_image` 為 `false` 的項目，請找官方宣傳圖（主視覺、海報、遊戲 key art、書封），優先用官方網站、官方社群、出版社或片商頁面上的圖。網址必須是 `https://` 開頭、直接指向 jpg / png / webp / gif / avif 圖片檔（不是網頁、不是 svg）。不要用短網址、圖床轉貼、搜尋引擎快取或來路不明的網站。找不到合適的就填 `null`。已經有圖的項目不用再送 `image_url`。
 > - 每個項目至少一個 `sources`；所有網址都用 `https://` 開頭的完整網址（`http://` 會被自動改成 `https://`），只用官方或知名媒體的網址，不要用短網址或轉址連結，沒有就填 `null`。
+> - 只輸出純 JSON，不要加註解或 Markdown。
+
+---
+
+## 七、動畫補資料（anime_info）的指示範本
+
+一次性或偶爾執行即可，不用每天跑。
+
+> 幫網站上已有的動畫補齊宣傳圖、官方網站和台灣觀看平台網址，輸出 UTF-8 JSON 檔到 `C:\Users\hp\Desktop\DailyWebsite\inbox\anime_info_<今天 YYYY-MM-DD>.json`，格式見 `C:\Users\hp\Desktop\DailyWebsite\docs\INGEST_SPEC.md` 第三之二節。
+>
+> **步驟**
+> 1. 讀 `C:\Users\hp\Desktop\DailyWebsite\inbox\state\anime_items.json`，裡面是網站上所有作品的 `title`、`has_image`（是否已有宣傳圖）、`has_official_url`，以及每個觀看平台的 `name` 和 `has_url`（是否已有網址）。
+> 2. 只處理**缺資料**的作品：`has_image` 為 `false`，或有平台的 `has_url` 為 `false`，或 `has_official_url` 為 `false`。資料都齊全的作品不要放進檔案。
+> 3. 上網查每部作品的官方宣傳圖、官方網站，以及在台灣各平台上的作品頁面網址。
+>
+> **規則**
+> - `type` 固定 `"anime_info"`，不要放 `date`、`episode`。
+> - `title` 必須從 `anime_items.json` **原樣複製**，一個字都不能改，包含空格和「第二季」的寫法。檔案裡沒有的作品不要放。
+> - 宣傳圖 `image_url`：找官方主視覺或海報，優先用官方網站或官方社群上的圖。網址必須是 `https://` 開頭、直接指向 jpg / png / webp / gif / avif 圖片檔（不是網頁、不是 svg）。不要用短網址、圖床轉貼、搜尋引擎快取或來路不明的網站。已經有圖（`has_image` 為 `true`）或找不到合適的圖，就不要放這個欄位。
+> - 觀看平台 `platforms`：只要有放，就要列出這部作品在台灣的**全部**平台（會整組替換），每個平台給 `name` 和 `url`。平台名稱沿用 `anime_items.json` 裡的寫法。`url` 要是該作品在平台上的頁面（例如巴哈姆特動畫瘋的作品頁），不是平台首頁；真的找不到就填 `null`。平台都已經有網址的作品不要放 `platforms`。
+> - 官方網站 `official_url`：只補 `has_official_url` 為 `false` 的作品。
+> - 所有網址都用 `https://` 開頭的完整網址，只用官方或知名平台的網址，不要用短網址或轉址連結。
+> - 不確定的資料不要猜，寧可不放。
+> - 沒有任何要補的作品時，不要產生檔案。
 > - 只輸出純 JSON，不要加註解或 Markdown。
