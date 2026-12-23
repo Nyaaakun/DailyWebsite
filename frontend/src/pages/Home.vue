@@ -25,6 +25,12 @@ const split = (h: string) => {
 }
 const action = (f: string) => (f === 'news' ? '看所有新聞' : f === 'acg' ? '看全部 ACG 新品與活動' : '打開週期表')
 
+// News lines open their article here; ACG lines and the ACG picture go straight to the official site (or the source).
+const isExternal = (url: string) => /^https?:///.test(url)
+const external = (href: string) => ({ href, target: '_blank', rel: 'noopener noreferrer' })
+const linkTag = (url?: string) => (!url ? 'div' : isExternal(url) ? 'a' : 'RouterLink')
+const linkAttrs = (url?: string) => (!url ? {} : isExternal(url) ? external(url) : { to: url })
+
 const broken = reactive(new Set<number>())
 const chevron = 'M9 6l6 6-6 6'
 </script>
@@ -71,9 +77,10 @@ const chevron = 'M9 6l6 6-6 6'
           class="flex flex-col overflow-hidden rounded-xl bg-surface shadow-[0_1px_0_var(--border)] ring-1 ring-line sm:flex-row"
         >
           <!-- only ACG has pictures; the other sections are text cards -->
-          <RouterLink
+          <component
+            :is="s.image_link ? 'a' : 'div'"
             v-if="s.feature === 'acg' && s.image_url && !broken.has(i)"
-            :to="s.link"
+            v-bind="s.image_link ? external(s.image_link) : {}"
             tabindex="-1"
             class="group relative aspect-[16/9] shrink-0 overflow-hidden bg-surface-2 sm:aspect-auto sm:w-[38%]"
           >
@@ -84,7 +91,7 @@ const chevron = 'M9 6l6 6-6 6'
               class="absolute inset-0 size-full object-cover transition duration-500 group-hover:scale-105"
               @error="broken.add(i)"
             />
-          </RouterLink>
+          </component>
 
           <div class="flex min-w-0 flex-1 flex-col p-5 md:p-6">
             <p class="flex items-center gap-1.5 text-xs text-muted">
@@ -104,8 +111,8 @@ const chevron = 'M9 6l6 6-6 6'
             >
               <li v-for="(line, j) in s.lines" :key="j">
                 <component
-                  :is="s.line_links?.[j] ? 'RouterLink' : 'div'"
-                  :to="s.line_links?.[j]"
+                  :is="linkTag(s.line_links?.[j])"
+                  v-bind="linkAttrs(s.line_links?.[j])"
                   class="group/line -mx-2 flex gap-2.5 rounded-md px-2 py-1"
                   :class="s.line_links?.[j] && 'transition-colors hover:bg-accent-soft'"
                 >

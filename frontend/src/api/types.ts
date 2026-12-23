@@ -96,6 +96,7 @@ export interface Slide {
   heading: string
   lines: string[]
   line_links?: string[]
+  image_link?: string | null
   image_url: string | null
   link: string
 }

@@ -142,6 +142,9 @@ function meta(i: AcgItem) {
 // Images that failed to load are hidden instead of showing a broken icon.
 const broken = reactive(new Set<number>())
 
+// Where the title and picture link to: the official site, or the first source when there is none.
+const linkOf = (i: AcgItem) => i.url || i.sources.find((s) => s.url)?.url || ''
+
 // Shown next to every link so the destination is visible before clicking.
 function host(url: string) {
   try {
@@ -261,8 +264,8 @@ const bell = 'M6 16V11a6 6 0 0 1 12 0v5l2 2H4l2-2ZM10 20a2 2 0 0 0 4 0'
                 class="absolute inset-0 size-full scale-110 object-cover opacity-60 blur-xl"
               />
               <component
-                :is="e.item.url ? 'a' : 'div'"
-                :href="e.item.url || undefined"
+                :is="linkOf(e.item) ? 'a' : 'div'"
+                :href="linkOf(e.item) || undefined"
                 target="_blank"
                 rel="noopener noreferrer"
                 class="absolute inset-0"
@@ -281,9 +284,9 @@ const bell = 'M6 16V11a6 6 0 0 1 12 0v5l2 2H4l2-2ZM10 20a2 2 0 0 0 4 0'
               </component>
             </template>
             <component
-              :is="e.item.url ? 'a' : 'div'"
+              :is="linkOf(e.item) ? 'a' : 'div'"
               v-else
-              :href="e.item.url || undefined"
+              :href="linkOf(e.item) || undefined"
               target="_blank"
               rel="noopener noreferrer"
               tabindex="-1"
@@ -334,8 +337,8 @@ const bell = 'M6 16V11a6 6 0 0 1 12 0v5l2 2H4l2-2ZM10 20a2 2 0 0 0 4 0'
 
             <h3 class="mt-1.5 font-serif text-[17px] leading-snug font-semibold" :class="e.item.status === 'cancelled' && 'line-through'">
               <a
-                v-if="e.item.url"
-                :href="e.item.url"
+                v-if="linkOf(e.item)"
+                :href="linkOf(e.item)"
                 target="_blank"
                 rel="noopener noreferrer"
                 class="transition-colors hover:text-accent"

@@ -22,7 +22,13 @@ class Slide(BaseModel):
     lines: list[str]
     line_links: list[str] = []
     image_url: str | None
+    image_link: str | None = None
     link: str
+
+
+def _acg_link(item) -> str:
+    """Official site, else the first source; empty if neither."""
+    return item.url or next((s.get("url") for s in item.sources or [] if s.get("url")), "") or ""
 
 
 class DigestOut(BaseModel):
@@ -66,13 +72,16 @@ def today(user: User = Depends(current_user), session: Session = Depends(get_ses
 
     week = acg_service.this_week(session, user.id)
     if week:
+        pictured = next((i for i in week if i.image_url), None)
         slides.append(
             Slide(
                 feature="acg",
                 date=today_tw(),
                 heading=f"本週 ACG · {len(week)} 項",
                 lines=[f"{acg_service.KIND_LABELS.get(i.kind, '')}｜{i.title}" for i in week[:5]],
-                image_url=next((i.image_url for i in week if i.image_url), None),
+                line_links=[_acg_link(i) for i in week[:5]],
+                image_url=pictured.image_url if pictured else None,
+                image_link=(_acg_link(pictured) or None) if pictured else None,
                 link="/acg",
             )
         )
