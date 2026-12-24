@@ -34,7 +34,7 @@ const split = (h: string) => {
   const [title, count = ''] = h.split(' · ')
   return { title, count }
 }
-const action = (f: string) => (f === 'news' ? '看所有新聞' : f === 'acg' ? '看全部 ACG 新品與活動' : '打開週期表')
+const action = (f: string) => (f === 'news' ? '看所有新聞' : f === 'acg' ? '看全部 ACG 新品與活動' : '看當季動畫')
 
 // News lines open their article here; ACG lines and the ACG picture go straight to the official site (or the source).
 const isExternal = (url: string) => /^https?:///.test(url)
