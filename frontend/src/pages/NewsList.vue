@@ -146,7 +146,7 @@ const next = 'M9 6l6 6-6 6'
 
         <!-- the day's sheet -->
         <div class="rounded-lg bg-surface px-5 py-4 shadow-[0_1px_0_var(--border)] md:px-6 md:py-5">
-          <div class="grid gap-x-8 md:grid-cols-2">
+          <div class="grid grid-cols-1 gap-x-8 md:grid-cols-2">
             <section v-for="(c, ci) in categories" :key="c.key" :class="ci === 1 && 'mt-5 md:mt-0'">
               <h2 class="flex items-center gap-1.5 border-b border-fg/80 pb-2 text-sm font-semibold tracking-wide text-accent">
                 <Icon :d="c.icon" :size="16" />{{ c.label }}

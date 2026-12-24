@@ -70,7 +70,7 @@ curl -X POST https://<網站>/api/ingest -H "X-API-Key: <key>" -H "Content-Type:
 | `title` | ✔ | 標題 |
 | `content` | ✔ | 文章內容：用自己的話整理多個來源的事實，不要整段複製或直接翻譯原文 |
 | `analysis` | ✔ | 觀點分析 |
-| `sources` | ✔ | 至少一個來源，每個需有 `name` 與 `url` |
+| `sources` | ✔ | 至少一個來源，每個需有 `name` 與 `url`；`name` 只寫媒體名稱（例如 `Reuters`、`Yahoo Finance`），不要寫原文標題 |
 | `summary` | | 摘要，顯示在內頁標題下方 |
 | `image_url` | | 圖片網址 |
 
@@ -241,6 +241,7 @@ curl -X POST https://<網站>/api/ingest -H "X-API-Key: <key>" -H "Content-Type:
 > 規則：
 > - 先讀 `C:\Users\hp\Desktop\DailyWebsite\inbox\state\anime_items.json`（週期表上 30 天內有更新的作品）。裡面 `has_synopsis` 為 `true` 的作品已經有簡介，不要再送 `synopsis`；`has_image` 為 `true` 的已經有能顯示的宣傳圖，不要再送 `image_url`。檔案裡沒有的作品是新作品，簡介和宣傳圖都要送。
 > - 新聞 `content` 要**用自己的話**整理多個來源的事實，不要整段複製原文，也不要把外文報導直接翻成中文；需要引用原文時只引一兩句，並寫明出自哪個媒體。`summary`、`analysis` 也一樣要自己寫。
+> - 新聞來源 `sources` 的 `name` 只寫媒體名稱（例如 `Reuters`、`Yahoo Finance`、`中央社`），不要加原文標題或「via」之類的說明；轉載的文章寫實際刊登的網站名稱。
 > - 動畫簡介 `synopsis` 用繁體中文、自己的話寫兩三句，不要複製官方網站或平台上的簡介，也不要劇透。
 > - 作品名稱 `title` 必須使用固定寫法（統一使用官方繁體中文名稱，季數固定寫成「第二季」這種格式），同一部作品每次都要一模一樣。
 > - 所有網址（`url`、`image_url`、`official_url`）都必須是 `http://` 或 `https://` 開頭的完整網址，沒有網址就填 `null`。

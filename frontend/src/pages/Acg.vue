@@ -290,7 +290,7 @@ const bell = 'M6 16V11a6 6 0 0 1 12 0v5l2 2H4l2-2ZM10 20a2 2 0 0 0 4 0'
         <span aria-hidden="true" class="h-px flex-1 self-center bg-line" />
       </header>
 
-      <ul class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+      <ul class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
         <li
           v-for="e in g.items"
           :key="e.key"

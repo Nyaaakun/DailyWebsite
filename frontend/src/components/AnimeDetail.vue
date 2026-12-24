@@ -191,7 +191,7 @@ const close = 'M6 6l12 12M18 6 6 18'
             <h3 class="mb-2 flex items-center gap-3 text-sm font-semibold text-muted">
               台灣觀看平台<span aria-hidden="true" class="h-px flex-1 bg-line" />
             </h3>
-            <div v-if="anime.platforms.length" class="grid gap-2 sm:grid-cols-2">
+            <div v-if="anime.platforms.length" class="grid grid-cols-1 gap-2 sm:grid-cols-2">
               <component
                 :is="p.url ? 'a' : 'div'"
                 v-for="p in anime.platforms"

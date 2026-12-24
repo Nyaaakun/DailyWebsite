@@ -90,7 +90,7 @@ const pill = (on: boolean) =>
         </div>
       </fieldset>
 
-      <div class="grid gap-4 sm:grid-cols-2">
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <label class="block">
           <span class="mb-1.5 block font-semibold">姓名或公司名稱 <span class="text-today">*</span></span>
           <input v-model="form.name" required maxlength="100" autocomplete="name" :class="field" />

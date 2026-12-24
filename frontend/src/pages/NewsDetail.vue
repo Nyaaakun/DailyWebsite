@@ -120,7 +120,7 @@ const speakerIcon = 'M4 9v6h4l5 4V5L8 9H4Zm12.5-.5a5 5 0 0 1 0 7m2.5-10a9 9 0 0 
             <h2 class="mb-3 flex items-center gap-3 text-sm font-semibold text-muted">
               資料來源<span aria-hidden="true" class="h-px flex-1 bg-line" />
             </h2>
-            <ul class="grid gap-2 sm:grid-cols-2">
+            <ul class="grid grid-cols-1 gap-2 sm:grid-cols-2">
               <li v-for="src in a.sources" :key="src.url">
                 <a
                   :href="src.url"
@@ -129,7 +129,7 @@ const speakerIcon = 'M4 9v6h4l5 4V5L8 9H4Zm12.5-.5a5 5 0 0 1 0 7m2.5-10a9 9 0 0 
                   class="group flex h-full items-center gap-3 rounded-md border border-line px-3.5 py-2.5 transition hover:border-accent"
                 >
                   <span class="min-w-0 flex-1">
-                    <span class="block truncate text-sm font-medium group-hover:text-accent">{{ src.name }}</span>
+                    <span class="line-clamp-2 text-sm font-medium group-hover:text-accent" :title="src.name">{{ src.name }}</span>
                     <span class="block truncate text-xs text-muted">{{ host(src.url) }}</span>
                   </span>
                   <Icon :d="outIcon" :size="15" class="shrink-0 text-muted group-hover:text-accent" />
