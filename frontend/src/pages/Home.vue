@@ -1,6 +1,8 @@
 <script setup lang="ts">
-import { reactive } from 'vue'
+import { computed, reactive } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { api } from '../api/client'
+import AnimeDetail from '../components/AnimeDetail.vue'
 import Icon from '../components/Icon.vue'
 import StateMessage from '../components/StateMessage.vue'
 import { useFetch } from '../composables/useFetch'
@@ -8,6 +10,15 @@ import { featureByKey } from '../features'
 import { formatEpisode, formatLong } from '../utils/date'
 
 const { data, loading, error } = useFetch(api.digest)
+
+// Anime posters link to ?id=, which opens the show's detail card over this page.
+const route = useRoute()
+const router = useRouter()
+const openId = computed(() => (route.query.id ? Number(route.query.id) : null))
+function closeDetail() {
+  if (window.history.state?.back) router.back()
+  else router.replace({ query: { ...route.query, id: undefined } })
+}
 
 const now = new Date()
 const WEEKDAY_FULL = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六']
@@ -172,5 +183,6 @@ const chevron = 'M9 6l6 6-6 6'
         </article>
       </div>
     </div>
+    <AnimeDetail v-if="openId" :id="openId" @close="closeDetail" />
   </div>
 </template>

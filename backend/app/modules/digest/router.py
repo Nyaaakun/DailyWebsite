@@ -67,7 +67,8 @@ def today(user: User = Depends(current_user), session: Session = Depends(get_ses
                 date=latest,
                 heading=f"動畫更新 · {len(updated)} 部",
                 lines=[a.title for a in updated[:6]],
-                line_links=[f"/anime?view=schedule&id={a.id}" for a in updated[:6]],
+                # Opens the detail card right on the home page.
+                line_links=[f"/?id={a.id}" for a in updated[:6]],
                 line_images=[a.image_url for a in updated[:6]],
                 line_notes=[a.latest_episode for a in updated[:6]],
                 image_url=None,

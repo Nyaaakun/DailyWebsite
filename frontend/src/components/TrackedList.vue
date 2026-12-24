@@ -31,6 +31,22 @@ const recentItems = computed(() =>
     .flatMap((s) => (s.key === currentKey ? s.items : s.items.filter((i) => i.last_updated_date >= cutoff)))
     .sort((a, b) => b.last_updated_date.localeCompare(a.last_updated_date) || a.title.localeCompare(b.title, 'zh-Hant')),
 )
+// 當季動畫 grouped by update date, newest first (recentItems is already in that order).
+const WEEKDAY_NAMES = ['週日', '週一', '週二', '週三', '週四', '週五', '週六']
+const recentDays = computed(() => {
+  const days: { date: string; items: typeof recentItems.value }[] = []
+  for (const i of recentItems.value) {
+    const last = days[days.length - 1]
+    if (last?.date === i.last_updated_date) last.items.push(i)
+    else days.push({ date: i.last_updated_date, items: [i] })
+  }
+  return days
+})
+const todayIso = iso(now)
+const dayParts = (d: string) => {
+  const [y, m, day] = d.split('-').map(Number)
+  return { day, month: `${m} 月`, weekday: WEEKDAY_NAMES[new Date(y, m - 1, day).getDay()] }
+}
 const average = computed(() =>
   rated.value.length ? (rated.value.reduce((n, i) => n + (i.rating ?? 0), 0) / rated.value.length).toFixed(1) : null,
 )
@@ -54,9 +70,30 @@ const average = computed(() =>
         <span v-if="!all && average">平均 <strong class="font-serif text-lg text-amber-500 tabular-nums">★ {{ average }}</strong></span>
       </p>
 
-      <div v-if="recent" class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-        <AnimePoster v-for="i in recentItems" :key="i.id" :item="i" marked @open="$emit('open', $event)" />
-      </div>
+      <ol v-if="recent" class="relative">
+        <span aria-hidden="true" class="absolute top-2 bottom-2 left-[2.5rem] hidden w-px bg-line md:block" />
+        <li
+          v-for="d in recentDays"
+          :key="d.date"
+          class="relative mb-10 md:grid md:grid-cols-[5rem_minmax(0,1fr)] md:gap-6"
+        >
+          <!-- date tab -->
+          <div class="mb-3 md:mb-0">
+            <div class="flex w-full items-baseline border-b border-line pb-2 md:sticky md:top-20 md:flex-col md:items-center md:border-0 md:bg-bg md:py-1">
+              <span
+                class="font-serif text-4xl leading-none font-black tabular-nums md:text-5xl"
+                :class="d.date === todayIso && 'text-today'"
+              >{{ dayParts(d.date).day }}</span>
+              <span class="ml-2 text-sm font-medium md:mt-1.5 md:ml-0">{{ dayParts(d.date).month }}</span>
+              <span class="ml-1.5 text-xs text-muted md:ml-0">{{ d.date === todayIso ? '今天' : dayParts(d.date).weekday }}</span>
+              <span class="ml-auto text-xs text-muted tabular-nums md:mt-1 md:ml-0">{{ d.items.length }} 部</span>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+            <AnimePoster v-for="i in d.items" :key="i.id" :item="i" marked @open="$emit('open', $event)" />
+          </div>
+        </li>
+      </ol>
 
       <ol v-else class="relative">
         <!-- the thread joining the seasons (wide screens), same as the news timeline -->
@@ -86,8 +123,8 @@ const average = computed(() =>
         </li>
       </ol>
 
-      <p v-if="recent" class="mt-6 text-xs leading-relaxed text-muted">
-        列出這一季開播的作品，以及 {{ RECENT_DAYS }} 天內有更新的作品，依最後更新日期排列，最近更新的在前。藍框、右上角有書籤的是你追蹤的作品。
+      <p v-if="recent" class="mt-2 text-xs leading-relaxed text-muted md:pl-[6.5rem]">
+        列出這一季開播的作品，以及 {{ RECENT_DAYS }} 天內有更新的作品，依最後更新日期分組，最近更新的在上面。藍框、右上角有書籤的是你追蹤的作品。
       </p>
       <p v-else class="mt-2 text-xs leading-relaxed text-muted md:pl-[6.5rem]">
         <template v-if="all">列出曾經匯入的所有作品（包含週期表已隱藏的），依開始播放季度排列（最新在上），同一季依最後更新日期排序（最近更新的在前）。藍框、右上角有書籤的是你追蹤的作品。</template>
