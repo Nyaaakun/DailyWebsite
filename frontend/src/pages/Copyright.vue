@@ -3,7 +3,6 @@ import { reactive, ref } from 'vue'
 import { api } from '../api/client'
 import type { TakedownForm } from '../api/types'
 import AccountSheet from '../components/AccountSheet.vue'
-import { user } from '../composables/useAuth'
 
 // Public form (no login) for rights holders. Sent to the site owner; nothing is removed automatically.
 const icon = 'M12 3 4 6v6c0 4.5 3.4 8.2 8 9 4.6-.8 8-4.5 8-9V6l-8-3ZM14.5 10a3 3 0 1 0 0 4'
@@ -51,7 +50,7 @@ async function submit() {
   try {
     await api.sendTakedown({ ...form })
     sent.value = true
-    window.scrollTo({ top: 0 })
+    document.getElementById('request')?.scrollIntoView()
   } catch (e) {
     error.value = e instanceof Error ? e.message : String(e)
   } finally {
@@ -65,18 +64,21 @@ const pill = (on: boolean) =>
 </script>
 
 <template>
-  <AccountSheet
-    title="著作權與內容移除申請"
-    :icon="icon"
-    :back-to="user ? '/privacy' : '/login'"
-    :back-label="user ? '返回隱私權政策' : '回到登入頁'"
-  >
-    <div v-if="sent" role="status" class="rounded-lg bg-accent-soft p-5">
+  <AccountSheet title="內容來源與著作權" :icon="icon" previous>
+    <ul class="space-y-1.5 text-[15px]">
+      <li class="dot">新聞、動畫簡介和 ACG 資訊是依公開來源整理的，每則都附原始連結；內容<strong>僅供參考，以原始來源為準</strong>。</li>
+      <li class="dot">圖片直接從原網站載入，本站<strong>不儲存</strong>；文章、圖片的著作權屬於原權利人。</li>
+      <li class="dot">本站是私人、非營利網站，和各作品官方、新聞媒體沒有關係。</li>
+    </ul>
+
+    <h2 id="request" class="mt-8 border-t border-line pt-6 font-serif text-xl font-semibold">著作權與內容移除申請</h2>
+
+    <div v-if="sent" role="status" class="mt-4 rounded-lg bg-accent-soft p-5">
       <p class="font-semibold text-accent">已收到你的申請</p>
       <p class="mt-1.5 text-[15px]">我們確認後會盡快移除或修正，處理結果會寄到你填的 email。</p>
     </div>
 
-    <form v-else class="space-y-6" novalidate @submit.prevent="submit">
+    <form v-else class="mt-2 space-y-6" novalidate @submit.prevent="submit">
       <p class="text-[15px]">如果你認為本站使用了你擁有著作權的文章、圖片或簡介，請填寫下方表單。我們確認後會盡快移除或修正。</p>
 
       <fieldset>
@@ -158,3 +160,20 @@ const pill = (on: boolean) =>
     </form>
   </AccountSheet>
 </template>
+
+<style scoped>
+.dot {
+  position: relative;
+  padding-left: 1.5rem;
+}
+.dot::before {
+  content: '';
+  position: absolute;
+  top: 0.7em;
+  left: 0.375rem;
+  width: 0.375rem;
+  height: 0.375rem;
+  border-radius: 9999px;
+  background: color-mix(in srgb, var(--accent) 50%, transparent);
+}
+</style>

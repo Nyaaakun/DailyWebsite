@@ -10,6 +10,10 @@ import { navigating } from './router'
 const route = useRoute()
 const width = computed(() => (route.meta.wide ? 'max-w-[1600px]' : 'max-w-6xl'))
 const bare = computed(() => !!route.meta.public)
+const FOOTER_LINKS = [
+  { to: '/privacy', label: '隱私權政策' },
+  { to: '/copyright', label: '內容來源與著作權' },
+]
 </script>
 
 <template>
@@ -24,8 +28,14 @@ const bare = computed(() => !!route.meta.public)
       :class="[width, speech.active ? 'pb-56 md:pb-36' : 'pb-24 md:pb-12']"
     >
       <RouterView />
-      <footer v-if="route.path !== '/privacy'" class="mt-16 text-center text-xs text-muted">
-        <RouterLink to="/privacy" class="underline-offset-4 hover:text-accent hover:underline">隱私權政策</RouterLink>
+      <footer class="mt-16 flex justify-center gap-5 text-xs text-muted">
+        <RouterLink
+          v-for="l in FOOTER_LINKS"
+          :key="l.to"
+          :to="l.to"
+          class="underline-offset-4 hover:text-accent hover:underline"
+          exact-active-class="pointer-events-none text-fg"
+        >{{ l.label }}</RouterLink>
       </footer>
     </main>
     <PlayerBar v-if="!bare" />
