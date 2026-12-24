@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api } from '../api/client'
 import type { ArticleSummary } from '../api/types'
+import BackToTop from '../components/BackToTop.vue'
 import Icon from '../components/Icon.vue'
 import SearchBox from '../components/SearchBox.vue'
 import StateMessage from '../components/StateMessage.vue'
@@ -191,5 +192,6 @@ const next = 'M9 6l6 6-6 6'
       >較舊<Icon :d="next" :size="14" /></RouterLink>
     </nav>
     </template>
+    <BackToTop />
   </div>
 </template>

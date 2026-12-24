@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import { api } from '../api/client'
+import BackToTop from '../components/BackToTop.vue'
 import Icon from '../components/Icon.vue'
 import Leaf from '../components/Leaf.vue'
 import SpeakText from '../components/SpeakText.vue'
@@ -156,5 +157,6 @@ const speakerIcon = 'M4 9v6h4l5 4V5L8 9H4Zm12.5-.5a5 5 0 0 1 0 7m2.5-10a9 9 0 0 
         </RouterLink>
       </nav>
     </template>
+    <BackToTop />
   </article>
 </template>
