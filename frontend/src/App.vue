@@ -15,7 +15,7 @@ const bare = computed(() => !!route.meta.public)
   <div class="min-h-dvh font-sans">
     <AppHeader v-if="!bare" :width="width" />
     <main
-      class="mx-auto px-4 pt-4 md:px-6 md:pt-8"
+      class="mx-auto px-4 pt-4 md:px-6 md:pt-8 lg:px-12 xl:px-20"
       :class="[width, speech.active ? 'pb-56 md:pb-36' : 'pb-24 md:pb-12']"
     >
       <RouterView />

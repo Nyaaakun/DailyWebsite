@@ -16,15 +16,17 @@ const route = useRoute()
 const router = useRouter()
 const { data, loading, error, reload } = useFetch(api.schedule)
 
-type View = 'schedule' | 'tracked' | 'all'
-// The all-shows list is the default tab; the others are picked with ?view=.
-const view = computed<View>(() => (route.query.view === 'tracked' || route.query.view === 'schedule' ? route.query.view : 'all'))
+type View = 'recent' | 'schedule' | 'tracked' | 'all'
+// "當季動畫" (this season and anything updated lately) is the default tab; the others are picked with ?view=.
+const VIEWS: View[] = ['schedule', 'tracked', 'all']
+const view = computed<View>(() => (VIEWS.includes(route.query.view as View) ? (route.query.view as View) : 'recent'))
 const showTracked = computed(() => view.value === 'tracked')
-const setView = (v: View) => router.replace({ query: { ...route.query, view: v === 'all' ? undefined : v } })
+const setView = (v: View) => router.replace({ query: { ...route.query, view: v === 'recent' ? undefined : v } })
 const TABS: { key: View; label: string }[] = [
-  { key: 'all', label: '全部作品' },
+  { key: 'recent', label: '當季動畫' },
   { key: 'schedule', label: '週期表' },
   { key: 'tracked', label: '追蹤清單' },
+  { key: 'all', label: '全部作品' },
 ]
 
 const tracked = ref<Tracked | null>(null)
@@ -41,7 +43,7 @@ loadTracked()
 watch(showTracked, (on) => on && loadTracked())
 
 
-// Every show by season: loaded the first time the tab is opened.
+// Every show by season (also the source of the 當季動畫 tab): loaded when either tab is opened.
 const allShows = ref<Tracked | null>(null)
 const allError = ref<string | null>(null)
 async function loadAll() {
@@ -52,12 +54,12 @@ async function loadAll() {
     allError.value = e instanceof Error ? e.message : String(e)
   }
 }
-watch(view, (v) => v === 'all' && loadAll(), { immediate: true })
+watch(view, (v) => (v === 'all' || v === 'recent') && loadAll(), { immediate: true })
 
 function onChanged() {
   reload()
   loadTracked()
-  if (view.value === 'all') loadAll()
+  if (view.value === 'all' || view.value === 'recent') loadAll()
 }
 
 const trackedOnly = ref(false)
@@ -117,9 +119,9 @@ function close() {
       <TrackedList v-if="tracked" :data="tracked" @open="open" />
     </template>
 
-    <template v-if="view === 'all'">
+    <template v-if="view === 'all' || view === 'recent'">
       <StateMessage :loading="!allShows && !allError" :error="allError" skeleton="grid" @retry="loadAll" />
-      <TrackedList v-if="allShows" :data="allShows" mode="all" @open="open" />
+      <TrackedList v-if="allShows" :data="allShows" :mode="view" @open="open" />
     </template>
 
     <StateMessage v-if="view === 'schedule'" :loading="loading && !data" :error="error" skeleton="grid" @retry="reload" />
