@@ -42,15 +42,22 @@ const external = (href: string) => ({ href, target: '_blank', rel: 'noopener nor
 const linkTag = (url?: string) => (!url ? 'div' : isExternal(url) ? 'a' : 'RouterLink')
 const linkAttrs = (url?: string) => (!url ? {} : isExternal(url) ? external(url) : { to: url })
 
+// The calendar leaf sits beside the news cards; anime and ACG run full width underneath.
+const newsCount = computed(() => data.value?.slides.filter((s) => s.feature === 'news').length || 1)
+
 const broken = reactive(new Set<number>())
 const brokenPoster = reactive(new Set<string>())
 const chevron = 'M9 6l6 6-6 6'
 </script>
 
 <template>
-  <div class="grid gap-8 md:grid-cols-[minmax(0,16rem)_minmax(0,1fr)] md:items-start md:gap-10 lg:grid-cols-[minmax(0,18rem)_minmax(0,1fr)]">
+  <div
+    class="grid grid-cols-1 gap-5 md:grid-cols-[minmax(0,16rem)_minmax(0,1fr)] md:gap-x-10 lg:grid-cols-[minmax(0,18rem)_minmax(0,1fr)]"
+    :style="{ '--news': newsCount }"
+  >
+    <h1 class="sr-only">今天</h1>
     <!-- today's calendar leaf -->
-    <div class="mx-auto w-full max-w-[18rem] pb-3 md:sticky md:top-24">
+    <div class="mx-auto mb-3 w-full max-w-[18rem] self-start md:row-span-(--news)">
       <div aria-hidden="true" class="flex h-7 items-center justify-around rounded-t-md bg-[var(--binding)] px-10">
         <span class="size-2.5 rounded-full bg-bg shadow-[inset_0_1px_2px_rgb(0_0_0/0.5)]" />
         <span class="size-2.5 rounded-full bg-bg shadow-[inset_0_1px_2px_rgb(0_0_0/0.5)]" />
@@ -73,20 +80,20 @@ const chevron = 'M9 6l6 6-6 6'
       </div>
     </div>
 
-    <div class="min-w-0">
-      <h1 class="sr-only">今天</h1>
       <StateMessage
+        v-if="loading || error || !data?.slides.length"
+        class="min-w-0"
         :loading="loading"
         :error="error"
         :empty="!data?.slides.length"
         empty-text="今天的新聞和動畫還沒匯入。資料匯入後會顯示在這裡。"
       />
 
-      <div class="space-y-5">
         <article
           v-for="(s, i) in data?.slides"
           :key="i"
-          class="flex flex-col overflow-hidden rounded-xl bg-surface shadow-[0_1px_0_var(--border)] ring-1 ring-line sm:flex-row"
+          class="flex min-w-0 flex-col overflow-hidden rounded-xl bg-surface shadow-[0_1px_0_var(--border)] ring-1 ring-line sm:flex-row"
+          :class="s.feature !== 'news' && 'md:col-span-2'"
         >
           <!-- only ACG has pictures; the other sections are text cards -->
           <component
@@ -94,7 +101,7 @@ const chevron = 'M9 6l6 6-6 6'
             v-if="s.feature === 'acg' && s.image_url && !broken.has(i)"
             v-bind="s.image_link ? external(s.image_link) : {}"
             tabindex="-1"
-            class="group relative aspect-[16/9] shrink-0 overflow-hidden bg-surface-2 sm:aspect-auto sm:w-[38%]"
+            class="group relative aspect-[16/9] shrink-0 overflow-hidden bg-surface-2 sm:aspect-auto sm:w-[38%] lg:w-[42%]"
           >
             <img
               :src="s.image_url"
@@ -118,8 +125,11 @@ const chevron = 'M9 6l6 6-6 6'
             </h2>
 
             <!-- anime: poster tiles of the shows that just updated; each opens its detail card -->
-            <ul v-if="s.feature === 'anime'" class="mt-3 mb-4 grid grid-cols-3 gap-2.5 lg:grid-cols-6">
-              <li v-for="(line, j) in s.lines" :key="j" class="min-w-0">
+            <ul
+              v-if="s.feature === 'anime'"
+              class="-mx-5 mt-4 mb-5 flex snap-x gap-3 overflow-x-auto px-5 pb-1 no-scrollbar sm:mx-0 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-0 md:grid-cols-6 md:gap-4"
+            >
+              <li v-for="(line, j) in s.lines" :key="j" class="w-[40%] shrink-0 snap-start sm:w-auto sm:min-w-0">
                 <RouterLink :to="s.line_links?.[j] ?? s.link" class="group/poster block" :title="line">
                   <span class="relative block aspect-[3/4] overflow-hidden rounded-md bg-surface-2 ring-1 ring-line transition group-hover/poster:ring-accent">
                     <template v-if="s.line_images?.[j] && !brokenPoster.has(`${i}-${j}`)">
@@ -141,10 +151,10 @@ const chevron = 'M9 6l6 6-6 6'
                       />
                     </template>
                     <span v-else class="flex size-full items-center justify-center bg-accent-soft text-accent/50">
-                      <Icon :d="featureByKey('anime')?.icon ?? ''" :size="32" />
+                      <Icon :d="featureByKey('anime')?.icon ?? ''" :size="40" />
                     </span>
                   </span>
-                  <span class="mt-1.5 line-clamp-2 text-[13px] leading-snug group-hover/poster:text-accent">{{ line }}</span>
+                  <span class="mt-2 line-clamp-2 text-sm leading-snug font-medium group-hover/poster:text-accent">{{ line }}</span>
                   <span v-if="formatEpisode(s.line_notes?.[j])" class="block truncate text-xs text-muted">{{ formatEpisode(s.line_notes?.[j]) }}</span>
                 </RouterLink>
               </li>
@@ -181,8 +191,6 @@ const chevron = 'M9 6l6 6-6 6'
             </RouterLink>
           </div>
         </article>
-      </div>
-    </div>
     <AnimeDetail v-if="openId" :id="openId" @close="closeDetail" />
   </div>
 </template>
