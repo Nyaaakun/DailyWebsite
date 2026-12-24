@@ -42,3 +42,21 @@ class InputModel(BaseModel):
     @classmethod
     def _clean_inputs(cls, data: Any) -> Any:
         return _clean(data)
+
+
+# The address, and a label in front of it such as "官網：".
+_URL = re.compile(
+    r"(?:(?:官方網站|官網|網址|網站|連結|詳見|詳情|來源|url)\s*[:：]?\s*)?"
+    r"(?:https?://|www\.)[^\s<>\"'「」『』（）()【】，。、；！？]+",
+    re.IGNORECASE,
+)
+_EMPTY_BRACKETS = re.compile(r"[（(【「『]\s*[）)】」』]")
+_SPACE_BEFORE_PUNCT = re.compile(r"[ \t]+([，。、；：！？）」』】])")
+_SPACE_AFTER_PUNCT = re.compile(r"([，。、；：！？（「『【])[ \t]+")
+
+
+def strip_urls(s: str) -> str:
+    """Remove web addresses from prose (e.g. a synopsis), plus labels, brackets or spacing they leave behind."""
+    s = _SPACE_BEFORE_PUNCT.sub(r"\1", _EMPTY_BRACKETS.sub("", _URL.sub("", s)))
+    s = _SPACE_AFTER_PUNCT.sub(r"\1", s)
+    return "\n".join(re.sub(r"[ \t]{2,}", " ", line).strip() for line in s.split("\n")).strip()

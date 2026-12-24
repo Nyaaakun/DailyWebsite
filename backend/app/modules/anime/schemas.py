@@ -4,12 +4,17 @@ from typing import Annotated
 from pydantic import BaseModel, Field, field_validator
 
 from app.urls import WebUrl, check_image_url
-from app.inputs import InputModel
+from app.inputs import InputModel, strip_urls
 
 
 class PlatformIn(InputModel):
     name: str = Field(min_length=1, max_length=100)
     url: WebUrl | None = None
+
+
+def _no_urls(v: str | None) -> str | None:
+    # Web addresses in a synopsis are removed; the official site has its own field.
+    return strip_urls(v) if v else v
 
 
 def _drop_bad_image(v: str | None) -> str | None:
@@ -29,6 +34,11 @@ class AnimeItemIn(InputModel):
     premiere_date: Date | None = None
     platforms: list[PlatformIn] | None = []
 
+    @field_validator("synopsis")
+    @classmethod
+    def _synopsis(cls, v: str | None) -> str | None:
+        return _no_urls(v)
+
     @field_validator("image_url")
     @classmethod
     def _image(cls, v: str | None) -> str | None:
@@ -44,6 +54,11 @@ class AnimeInfoItemIn(InputModel):
     image_url: str | None = None
     premiere_date: Date | None = None
     platforms: list[PlatformIn] | None = []
+
+    @field_validator("synopsis")
+    @classmethod
+    def _synopsis(cls, v: str | None) -> str | None:
+        return _no_urls(v)
 
     @field_validator("image_url")
     @classmethod

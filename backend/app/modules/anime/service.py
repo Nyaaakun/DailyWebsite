@@ -4,6 +4,7 @@ from sqlmodel import Session, col, func, select
 
 from app.auth.models import UserAnime
 from app.config import settings
+from app.inputs import strip_urls
 from app.tz import today_tw
 from app.db import now
 from app.modules.anime.models import Anime, AnimePlatform
@@ -113,6 +114,7 @@ def known(session: Session) -> list[dict]:
             "premiere_date": a.premiere_date,
             "image_url": a.image_url,
             "has_image": bool(a.image_url),
+            "has_synopsis": bool(strip_urls(a.synopsis)),
             "has_official_url": bool(a.official_url),
             "platforms": [{"name": p.name, "has_url": bool(p.url)} for p in a.platforms],
         }
@@ -284,7 +286,7 @@ def to_detail(a: Anime, state: UserAnime | None, stats: tuple[float | None, int]
         weekday=a.weekday,
         latest_episode=a.latest_episode,
         last_updated_date=a.last_updated_date,
-        synopsis=a.synopsis,
+        synopsis=strip_urls(a.synopsis),  # also hides addresses in synopses stored before the filter
         official_url=a.official_url,
         image_url=a.image_url,
         premiere_date=a.premiere_date,

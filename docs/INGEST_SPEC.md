@@ -239,6 +239,7 @@ curl -X POST https://<網站>/api/ingest -H "X-API-Key: <key>" -H "Content-Type:
 > 2. `anime_<昨天日期>.json`：`{"type":"anime","date":"<昨天 YYYY-MM-DD>","items":[...]}`，只列出昨天有更新的作品，每部包含 `title`、`episode`、`synopsis`、`official_url`、`image_url`（官方宣傳圖，規則見下方）、`premiere_date`（這一季的首播日期 YYYY-MM-DD；續作如「第二季」請填第二季的首播日）、`platforms`（`[{"name","url"}]`，台灣可觀看平台）。
 >
 > 規則：
+> - 先讀 `C:\Users\hp\Desktop\DailyWebsite\inbox\state\anime_items.json`（週期表上 30 天內有更新的作品）。裡面 `has_synopsis` 為 `true` 的作品已經有簡介，不要再送 `synopsis`；`has_image` 為 `true` 的已經有能顯示的宣傳圖，不要再送 `image_url`。檔案裡沒有的作品是新作品，簡介和宣傳圖都要送。
 > - 作品名稱 `title` 必須使用固定寫法（統一使用官方繁體中文名稱，季數固定寫成「第二季」這種格式），同一部作品每次都要一模一樣。
 > - 所有網址（`url`、`image_url`、`official_url`）都必須是 `http://` 或 `https://` 開頭的完整網址，沒有網址就填 `null`。
 > - 動畫宣傳圖 `image_url`：請找官方主視覺或海報，優先用官方網站或官方社群上的圖。網址必須是 `https://` 開頭、直接指向 jpg / png / webp / gif / avif 圖片檔（不是網頁、不是 svg）。檔案不要超過 2 MB，優先用官網的分享圖（網頁 `og:image`，通常 1200×630）而不是原尺寸主視覺。不要用短網址、圖床轉貼、搜尋引擎快取或來路不明的網站。找不到合適的就不要送這個欄位（送 `null` 會清掉已經有的圖）。
@@ -279,11 +280,11 @@ curl -X POST https://<網站>/api/ingest -H "X-API-Key: <key>" -H "Content-Type:
 
 一次性或偶爾執行即可，不用每天跑。
 
-> 幫網站上已有的動畫補齊宣傳圖、官方網站和台灣觀看平台網址，輸出 UTF-8 JSON 檔到 `C:\Users\hp\Desktop\DailyWebsite\inbox\anime_info_<今天 YYYY-MM-DD>.json`，格式見 `C:\Users\hp\Desktop\DailyWebsite\docs\INGEST_SPEC.md` 第三之二節。
+> 幫網站上已有的動畫補齊宣傳圖、簡介、官方網站和台灣觀看平台網址，輸出 UTF-8 JSON 檔到 `C:\Users\hp\Desktop\DailyWebsite\inbox\anime_info_<今天 YYYY-MM-DD>.json`，格式見 `C:\Users\hp\Desktop\DailyWebsite\docs\INGEST_SPEC.md` 第三之二節。
 >
 > **步驟**
-> 1. 讀 `C:\Users\hp\Desktop\DailyWebsite\inbox\state\anime_items.json`，裡面是週期表上（30 天內有更新）的作品的 `title`、`has_image`（是否已有**實際顯示得出來**的宣傳圖）、`image_broken`（有圖片網址但顯示不出來，原因寫在 `image_problem`）、`has_official_url`，以及每個觀看平台的 `name` 和 `has_url`（是否已有網址）。
-> 2. 只處理**缺資料**的作品：`has_image` 為 `false`（包含 `image_broken` 為 `true` 的），或有平台的 `has_url` 為 `false`，或 `has_official_url` 為 `false`。資料都齊全的作品不要放進檔案。
+> 1. 讀 `C:\Users\hp\Desktop\DailyWebsite\inbox\state\anime_items.json`，裡面是週期表上（30 天內有更新）的作品的 `title`、`has_image`（是否已有**實際顯示得出來**的宣傳圖）、`image_broken`（有圖片網址但顯示不出來，原因寫在 `image_problem`）、`has_synopsis`（是否已有簡介）、`has_official_url`，以及每個觀看平台的 `name` 和 `has_url`（是否已有網址）。
+> 2. 只處理**缺資料**的作品：`has_image` 為 `false`（包含 `image_broken` 為 `true` 的），或有平台的 `has_url` 為 `false`，或 `has_official_url` 為 `false`，或 `has_synopsis` 為 `false`。資料都齊全的作品不要放進檔案。
 > 3. 上網查每部作品的官方宣傳圖、官方網站，以及在台灣各平台上的作品頁面網址。
 >
 > **規則**
@@ -292,6 +293,7 @@ curl -X POST https://<網站>/api/ingest -H "X-API-Key: <key>" -H "Content-Type:
 > - 宣傳圖 `image_url`：找官方主視覺或海報，優先用官方網站或官方社群上的圖。網址必須是 `https://` 開頭、直接指向 jpg / png / webp / gif / avif 圖片檔（不是網頁、不是 svg）。檔案不要超過 2 MB，優先用官網的分享圖（網頁 `og:image`，通常 1200×630）而不是原尺寸主視覺。不要用短網址、圖床轉貼、搜尋引擎快取或來路不明的網站。已經有圖（`has_image` 為 `true`）或找不到合適的圖，就不要放這個欄位。`image_broken` 為 `true` 的作品，原本那張圖網站顯示不出來（例如官網禁止其他網站引用），請換**另一個網站**的圖，不要再用同一個網站。匯入前會再實際測試一次，顯示不出來的圖會被自動拿掉。
 > - 觀看平台 `platforms`：只要有放，就要列出這部作品在台灣的**全部**平台（會整組替換），每個平台給 `name` 和 `url`。平台名稱沿用 `anime_items.json` 裡的寫法。`url` 要是該作品在平台上的頁面（例如巴哈姆特動畫瘋的作品頁），不是平台首頁；真的找不到就填 `null`。平台都已經有網址的作品不要放 `platforms`。
 > - 官方網站 `official_url`：只補 `has_official_url` 為 `false` 的作品。
+> - 簡介 `synopsis`：只補 `has_synopsis` 為 `false` 的作品，用繁體中文寫兩三句，不要劇透。已經有簡介的作品不要放這個欄位。
 > - 所有網址都用 `https://` 開頭的完整網址，只用官方或知名平台的網址，不要用短網址或轉址連結。
 > - 不確定的資料不要猜，寧可不放。
 > - 沒有任何要補的作品時，不要產生檔案。
