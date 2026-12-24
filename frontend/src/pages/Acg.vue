@@ -3,6 +3,7 @@ import { computed, reactive, ref, watch } from 'vue'
 import { api } from '../api/client'
 import type { AcgItem, AcgKind, AcgList } from '../api/types'
 import DateField from '../components/DateField.vue'
+import BackToTop from '../components/BackToTop.vue'
 import Icon from '../components/Icon.vue'
 import SearchBox from '../components/SearchBox.vue'
 import StateMessage from '../components/StateMessage.vue'
@@ -407,5 +408,6 @@ const bell = 'M6 16V11a6 6 0 0 1 12 0v5l2 2H4l2-2ZM10 20a2 2 0 0 0 4 0'
         </li>
       </ul>
     </section>
+    <BackToTop />
   </div>
 </template>

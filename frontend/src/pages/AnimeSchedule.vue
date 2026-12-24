@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { api } from '../api/client'
 import type { Tracked } from '../api/types'
 import AnimeCard from '../components/AnimeCard.vue'
+import BackToTop from '../components/BackToTop.vue'
 import AnimeDetail from '../components/AnimeDetail.vue'
 import AnimeSearch from '../components/AnimeSearch.vue'
 import StateMessage from '../components/StateMessage.vue'
@@ -202,5 +203,6 @@ function close() {
     </template>
 
     <AnimeDetail v-if="openId" :id="openId" @close="close" @changed="onChanged" />
+    <BackToTop />
   </div>
 </template>
