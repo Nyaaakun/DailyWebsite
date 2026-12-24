@@ -285,7 +285,7 @@ curl -X POST https://<網站>/api/ingest -H "X-API-Key: <key>" -H "Content-Type:
 > **步驟**
 > 1. 讀 `C:\Users\hp\Desktop\DailyWebsite\inbox\state\anime_items.json`，裡面是週期表上（30 天內有更新）的作品的 `title`、`has_image`（是否已有**實際顯示得出來**的宣傳圖）、`image_broken`（有圖片網址但顯示不出來，原因寫在 `image_problem`）、`has_synopsis`（是否已有簡介）、`has_official_url`，以及每個觀看平台的 `name` 和 `has_url`（是否已有網址）。
 > 2. 只處理**缺資料**的作品：`has_image` 為 `false`（包含 `image_broken` 為 `true` 的），或有平台的 `has_url` 為 `false`，或 `has_official_url` 為 `false`，或 `has_synopsis` 為 `false`。資料都齊全的作品不要放進檔案。
-> 3. 上網查每部作品的官方宣傳圖、官方網站，以及在台灣各平台上的作品頁面網址。
+> 3. 上網查每部作品缺少的資料：官方宣傳圖、作品簡介、官方網站，以及在台灣各平台上的作品頁面網址。
 >
 > **規則**
 > - `type` 固定 `"anime_info"`，不要放 `date`、`episode`。
