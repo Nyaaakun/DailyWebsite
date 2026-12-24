@@ -2,6 +2,7 @@
 import { computed, reactive, ref, watch } from 'vue'
 import { api } from '../api/client'
 import type { AcgItem, AcgKind, AcgList } from '../api/types'
+import DateField from '../components/DateField.vue'
 import Icon from '../components/Icon.vue'
 import SearchBox from '../components/SearchBox.vue'
 import StateMessage from '../components/StateMessage.vue'
@@ -214,9 +215,9 @@ const bell = 'M6 16V11a6 6 0 0 1 12 0v5l2 2H4l2-2ZM10 20a2 2 0 0 0 4 0'
         <!-- period search: either end may be left open -->
         <div class="flex flex-1 items-center gap-1 rounded-full border border-line bg-surface px-3 py-1.5 text-sm focus-within:border-accent sm:flex-none">
           <Icon :d="calendarIcon" :size="16" class="shrink-0 text-muted" />
-          <input v-model="from" type="date" aria-label="開始日期" :max="to || undefined" class="min-w-0 flex-1 bg-transparent outline-none" :class="!from && 'text-muted'" />
-          <span class="text-muted">–</span>
-          <input v-model="to" type="date" aria-label="結束日期" :min="from || undefined" class="min-w-0 flex-1 bg-transparent outline-none" :class="!to && 'text-muted'" />
+          <DateField v-model="from" label="開始日期" :max="to" />
+          <span class="px-0.5 text-muted">–</span>
+          <DateField v-model="to" label="結束日期" :min="from" />
           <button
             v-if="from || to"
             type="button"
