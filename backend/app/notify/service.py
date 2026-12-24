@@ -35,11 +35,15 @@ def _site(path: str) -> str | None:
 
 
 def format_episode(ep: str) -> str:
-    ep = (ep or "").strip()
-    if not ep:
-        return "第?集（集數未確認）"
-    m = re.match(r"^(\d+(?:\.\d+)?|[?？])\s*(.*)$", ep)
-    return f"第{m[1]}集{m[2]}" if m else ep
+    """Same short label as the website; an unknown episode ("?" or empty) reads "最新一集"."""
+    text = re.sub(r"[（(][^）)]*(通算|未確認)[^）)]*[）)]", "", ep or "").strip()
+    if not text or re.fullmatch(r"[?？]+", text):
+        return "最新一集"
+    m = re.match(r"^(\d+(?:\.\d+)?)\s*(.*)$", text)
+    if not m:
+        return text
+    rest = re.sub(r"^[（(]\s*完\s*[）)]$", "完", m[2]).strip()
+    return f"第 {m[1]} 集" + (f" {rest}" if rest else "")
 
 
 def compose_anime(session: Session, user: User, day: Date) -> dict | None:
@@ -63,8 +67,8 @@ def compose_anime(session: Session, user: User, day: Date) -> dict | None:
         lines += [f"■ {a.title}", f"  {ep}｜{' / '.join(n for n, _ in plats) or '台灣平台未確認'}", ""]
         blocks.append(render.anime_item(a.title, ep, plats))
     body = '<div style="margin-top:16px">' + "".join(blocks) + "</div>"
-    lines += _footer("/anime", "動畫")
-    html = render.page(f"追番提醒：{heading}", when, body, _site("/anime"), "動畫")
+    lines += _footer("/anime?view=schedule", "動畫")
+    html = render.page(f"追番提醒：{heading}", when, body, _site("/anime?view=schedule"), "動畫")
     return {"to": user.email, "subject": subject, "text": "\n".join(lines), "html": html}
 
 

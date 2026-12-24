@@ -121,7 +121,7 @@ const close = 'M6 6l12 12M18 6 6 18'
             <div class="px-2 py-3">
               <dt class="text-xs text-muted">最新</dt>
               <dd class="mt-1 font-serif text-lg leading-tight font-bold text-accent">
-                {{ anime.latest_episode ? formatEpisode(anime.latest_episode) : '—' }}
+                {{ formatEpisode(anime.latest_episode) || '—' }}
               </dd>
             </div>
             <div class="px-2 py-3">
@@ -157,9 +157,6 @@ const close = 'M6 6l12 12M18 6 6 18'
           <p class="mt-3 flex items-center justify-center gap-2 text-sm text-muted sm:justify-end">
             <template v-if="anime.avg_rating !== null">
               所有使用者平均
-              <span class="flex text-[15px] leading-none tracking-[-0.05em]" aria-hidden="true">
-                <span v-for="n in 5" :key="n" :class="n <= Math.round(anime.avg_rating) ? 'text-amber-400' : 'text-line'">★</span>
-              </span>
               <strong class="font-serif text-base text-fg tabular-nums">{{ anime.avg_rating.toFixed(1) }}</strong>
               <span class="tabular-nums">（{{ anime.rating_count }} 人評分）</span>
             </template>

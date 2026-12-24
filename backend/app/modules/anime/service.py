@@ -263,7 +263,8 @@ def all_by_season(session: Session, user_id: int) -> TrackedOut:
     states = session.exec(select(UserAnime).where(UserAnime.user_id == user_id)).all()
     tracked = {s.anime_id for s in states if s.is_tracked}
     ratings = {s.anime_id: s.rating for s in states}
-    return _by_season(items, tracked, ratings, lambda a: (start_date(a), a.title))
+    # The page lists these by last update; within a season they are newest update first too.
+    return _by_season(items, tracked, ratings, lambda a: (-a.last_updated_date.toordinal(), a.title))
 
 
 def rating_stats(session: Session, anime_id: int) -> tuple[float | None, int]:

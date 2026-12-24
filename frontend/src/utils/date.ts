@@ -15,10 +15,17 @@ export function formatLong(iso: string): string {
   return `${d.getFullYear()}/${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getDate()).padStart(2, '0')}（${WEEKDAYS_SHORT[mondayIndex(iso)]}）`
 }
 
-export function formatEpisode(ep: string): string {
-  const m = ep.trim().match(/^(\d+(?:\.\d+)?)\s*(.*)$/)
-  if (!m) return ep.trim()
-  return `第 ${m[1]} 集${m[2] ? ` ${m[2]}` : ''}`
+// Short episode label: "12" → "第 12 集", "12 (完)" → "第 12 集 完".
+// Notes like "（通算第24話）" or "（集數未確認）" are dropped; an unknown episode ("?" or empty) gives "".
+export function formatEpisode(ep: string | null | undefined): string {
+  const text = (ep ?? '')
+    .replace(/[（(][^）)]*(通算|未確認)[^）)]*[）)]/g, '')
+    .trim()
+  if (!text || /^[?？]+$/.test(text)) return ''
+  const m = text.match(/^(\d+(?:\.\d+)?)\s*(.*)$/)
+  if (!m) return text
+  const rest = m[2].replace(/^[（(]\s*完\s*[）)]$/, '完').trim()
+  return `第 ${m[1]} 集${rest ? ` ${rest}` : ''}`
 }
 
 export function formatShort(iso: string): string {

@@ -5,7 +5,7 @@ import Icon from '../components/Icon.vue'
 import StateMessage from '../components/StateMessage.vue'
 import { useFetch } from '../composables/useFetch'
 import { featureByKey } from '../features'
-import { formatLong } from '../utils/date'
+import { formatEpisode, formatLong } from '../utils/date'
 
 const { data, loading, error } = useFetch(api.digest)
 
@@ -32,6 +32,7 @@ const linkTag = (url?: string) => (!url ? 'div' : isExternal(url) ? 'a' : 'Route
 const linkAttrs = (url?: string) => (!url ? {} : isExternal(url) ? external(url) : { to: url })
 
 const broken = reactive(new Set<number>())
+const brokenPoster = reactive(new Set<string>())
 const chevron = 'M9 6l6 6-6 6'
 </script>
 
@@ -105,8 +106,42 @@ const chevron = 'M9 6l6 6-6 6'
               <span class="text-sm text-muted tabular-nums">{{ split(s.heading).count }}</span>
             </h2>
 
+            <!-- anime: poster tiles of the shows that just updated; each opens its detail card -->
+            <ul v-if="s.feature === 'anime'" class="mt-3 mb-4 grid grid-cols-3 gap-2.5 lg:grid-cols-6">
+              <li v-for="(line, j) in s.lines" :key="j" class="min-w-0">
+                <RouterLink :to="s.line_links?.[j] ?? s.link" class="group/poster block" :title="line">
+                  <span class="relative block aspect-[3/4] overflow-hidden rounded-md bg-surface-2 ring-1 ring-line transition group-hover/poster:ring-accent">
+                    <template v-if="s.line_images?.[j] && !brokenPoster.has(`${i}-${j}`)">
+                      <img
+                        :src="s.line_images[j]!"
+                        alt=""
+                        aria-hidden="true"
+                        referrerpolicy="no-referrer"
+                        class="absolute inset-0 size-full scale-110 object-cover opacity-60 blur-xl"
+                      />
+                      <img
+                        :src="s.line_images[j]!"
+                        :alt="`${line} 宣傳圖`"
+                        loading="lazy"
+                        decoding="async"
+                        referrerpolicy="no-referrer"
+                        class="relative size-full object-contain transition duration-300 group-hover/poster:scale-[1.03]"
+                        @error="brokenPoster.add(`${i}-${j}`)"
+                      />
+                    </template>
+                    <span v-else class="flex size-full items-center justify-center bg-accent-soft text-accent/50">
+                      <Icon :d="featureByKey('anime')?.icon ?? ''" :size="32" />
+                    </span>
+                  </span>
+                  <span class="mt-1.5 line-clamp-2 text-[13px] leading-snug group-hover/poster:text-accent">{{ line }}</span>
+                  <span v-if="formatEpisode(s.line_notes?.[j])" class="block truncate text-xs text-muted">{{ formatEpisode(s.line_notes?.[j]) }}</span>
+                </RouterLink>
+              </li>
+            </ul>
+
             <component
               :is="s.feature === 'news' ? 'ol' : 'ul'"
+              v-else
               class="mt-3 mb-4 space-y-0.5 text-[15px] leading-snug"
             >
               <li v-for="(line, j) in s.lines" :key="j">

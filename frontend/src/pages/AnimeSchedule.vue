@@ -17,13 +17,14 @@ const router = useRouter()
 const { data, loading, error, reload } = useFetch(api.schedule)
 
 type View = 'schedule' | 'tracked' | 'all'
-const view = computed<View>(() => (route.query.view === 'tracked' || route.query.view === 'all' ? route.query.view : 'schedule'))
+// The all-shows list is the default tab; the others are picked with ?view=.
+const view = computed<View>(() => (route.query.view === 'tracked' || route.query.view === 'schedule' ? route.query.view : 'all'))
 const showTracked = computed(() => view.value === 'tracked')
-const setView = (v: View) => router.replace({ query: { ...route.query, view: v === 'schedule' ? undefined : v } })
+const setView = (v: View) => router.replace({ query: { ...route.query, view: v === 'all' ? undefined : v } })
 const TABS: { key: View; label: string }[] = [
+  { key: 'all', label: '全部作品' },
   { key: 'schedule', label: '週期表' },
   { key: 'tracked', label: '追蹤清單' },
-  { key: 'all', label: '全部作品' },
 ]
 
 const tracked = ref<Tracked | null>(null)

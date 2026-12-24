@@ -56,13 +56,13 @@ const bookmark = 'M6 4h12v16l-6-4-6 4V4Z'
 
     <div class="flex flex-1 flex-col justify-between gap-1.5 px-3 py-2.5">
       <span class="line-clamp-2 text-[14.5px] leading-snug font-medium group-hover:text-accent">{{ item.title }}</span>
-      <span class="flex items-center justify-between gap-2 text-xs">
-        <span class="truncate text-muted">{{ item.latest_episode ? formatEpisode(item.latest_episode) : `最後更新 ${formatShort(item.last_updated_date)}` }}</span>
+      <span class="flex w-full items-center justify-between gap-2 text-xs">
+        <span class="truncate text-muted">{{ formatEpisode(item.latest_episode) || `最後更新 ${formatShort(item.last_updated_date)}` }}</span>
         <template v-if="showRating">
           <span v-if="item.rating" class="flex shrink-0 text-[13px] leading-none tracking-[-0.05em]" :aria-label="`評分 ${item.rating} 星`">
             <span v-for="n in 5" :key="n" aria-hidden="true" :class="n <= item.rating ? 'text-amber-400' : 'text-line'">★</span>
           </span>
-          <span v-else class="shrink-0 text-muted">未評價</span>
+          <span v-else class="ml-auto shrink-0 text-right text-muted">未評價</span>
         </template>
       </span>
     </div>

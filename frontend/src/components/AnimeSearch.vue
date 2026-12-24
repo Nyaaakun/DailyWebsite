@@ -119,7 +119,7 @@ const searchIcon = 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14Zm9 16-4-4'
         </span>
         <span class="mt-0.5 block text-[11px] text-muted">
           {{ WEEKDAYS[r.weekday] }}
-          <template v-if="r.latest_episode"> · {{ formatEpisode(r.latest_episode) }}</template>
+          <template v-if="formatEpisode(r.latest_episode)"> · {{ formatEpisode(r.latest_episode) }}</template>
           · 最後更新 {{ formatShort(r.last_updated_date) }}
           <template v-if="r.is_tracked"> · 追蹤中</template>
         </span>

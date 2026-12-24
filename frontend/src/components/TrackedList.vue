@@ -19,6 +19,12 @@ const currentKey = `${now.getFullYear()}-${Math.floor(now.getMonth() / 3) + 1}`
 
 const trackedCount = computed(() => props.data.seasons.flatMap((s) => s.items).filter((i) => i.is_tracked).length)
 const rated = computed(() => props.data.seasons.flatMap((s) => s.items).filter((i) => i.rating))
+// All-shows mode: one list, most recently updated first (no season groups).
+const byUpdate = computed(() =>
+  props.data.seasons
+    .flatMap((s) => s.items)
+    .sort((a, b) => b.last_updated_date.localeCompare(a.last_updated_date) || a.title.localeCompare(b.title, 'zh-Hant')),
+)
 const average = computed(() =>
   rated.value.length ? (rated.value.reduce((n, i) => n + (i.rating ?? 0), 0) / rated.value.length).toFixed(1) : null,
 )
@@ -42,7 +48,11 @@ const average = computed(() =>
         <span v-if="!all && average">平均 <strong class="font-serif text-lg text-amber-500 tabular-nums">★ {{ average }}</strong></span>
       </p>
 
-      <ol class="relative">
+      <div v-if="all" class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+        <AnimePoster v-for="i in byUpdate" :key="i.id" :item="i" marked @open="$emit('open', $event)" />
+      </div>
+
+      <ol v-else class="relative">
         <!-- the thread joining the seasons (wide screens), same as the news timeline -->
         <span aria-hidden="true" class="absolute top-2 bottom-2 left-[2.5rem] hidden w-px bg-line md:block" />
 
@@ -70,10 +80,11 @@ const average = computed(() =>
         </li>
       </ol>
 
-      <p class="mt-2 text-xs leading-relaxed text-muted md:pl-[6.5rem]">
-        <template v-if="all">列出曾經匯入的所有作品（包含週期表已隱藏的），依開始播放季度排列（最新在上），同一季依首播日排序。藍框、右上角有書籤的是你追蹤的作品。</template>
-        <template v-else>依開始播放季度排列（最新在上），同一季依評價高低排序，未評價的排在最後。</template>
-        季度以首播日判斷；沒有首播日的作品，以第一次匯入的日期推算。
+      <p v-if="all" class="mt-6 text-xs leading-relaxed text-muted">
+        列出曾經匯入的所有作品（包含週期表已隱藏的），依最後更新日期排列，最近更新的在前。藍框、右上角有書籤的是你追蹤的作品。
+      </p>
+      <p v-else class="mt-2 text-xs leading-relaxed text-muted md:pl-[6.5rem]">
+        依開始播放季度排列（最新在上），同一季依評價高低排序，未評價的排在最後。季度以首播日判斷；沒有首播日的作品，以第一次匯入的日期推算。
       </p>
     </template>
   </div>
