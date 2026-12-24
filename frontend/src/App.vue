@@ -5,6 +5,7 @@ import AppHeader from './components/AppHeader.vue'
 import MobileTabBar from './components/MobileTabBar.vue'
 import PlayerBar from './components/PlayerBar.vue'
 import { speech } from './composables/useSpeech'
+import { navigating } from './router'
 
 const route = useRoute()
 const width = computed(() => (route.meta.wide ? 'max-w-[1600px]' : 'max-w-6xl'))
@@ -13,6 +14,10 @@ const bare = computed(() => !!route.meta.public)
 
 <template>
   <div class="min-h-dvh font-sans">
+    <!-- page-change progress bar: only shows if the change takes a moment -->
+    <div v-if="navigating" aria-hidden="true" class="pointer-events-none fixed inset-x-0 top-0 z-[60] h-0.5 overflow-hidden">
+      <div class="nav-progress h-full w-2/5 bg-accent" />
+    </div>
     <AppHeader v-if="!bare" :width="width" />
     <main
       class="mx-auto px-4 pt-4 md:px-6 md:pt-8 lg:px-12 xl:px-20"

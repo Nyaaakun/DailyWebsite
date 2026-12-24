@@ -123,6 +123,16 @@ input[type="search"]:focus-visible {
   mask: var(--perf) top / 16px 10px repeat-x, linear-gradient(#000, #000) 0 10px / 100% calc(100% - 10px) no-repeat;
 }
 
+/* Page-change bar: appears only if the change takes longer than a moment, then sweeps until done. */
+.nav-progress {
+  opacity: 0;
+  animation: nav-sweep 1.1s ease-in-out 0.2s infinite;
+}
+@keyframes nav-sweep {
+  0% { opacity: 1; transform: translateX(-100%); }
+  100% { opacity: 1; transform: translateX(250%); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
