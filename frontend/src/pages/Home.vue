@@ -42,13 +42,9 @@ const external = (href: string) => ({ href, target: '_blank', rel: 'noopener nor
 const linkTag = (url?: string) => (!url ? 'div' : isExternal(url) ? 'a' : 'RouterLink')
 const linkAttrs = (url?: string) => (!url ? {} : isExternal(url) ? external(url) : { to: url })
 
-// Wide screens: calendar leaf and the two news cards side by side in one row; anime and ACG full width below.
-// Medium screens: the leaf beside the first news card, everything else full width.
-const span = (slides: { feature: string }[], i: number) => {
-  if (slides[i].feature !== 'news') return 'md:col-span-2 lg:col-span-3'
-  const first = slides.findIndex((s) => s.feature === 'news')
-  return i === first ? '' : 'md:col-span-2 lg:col-span-1'
-}
+// Calendar banner on top, the news cards side by side under it, anime and ACG full width below.
+const span = (slides: { feature: string }[], i: number) =>
+  slides[i].feature !== 'news' || slides.filter((s) => s.feature === 'news').length < 2 ? 'md:col-span-2' : ''
 
 const broken = reactive(new Set<number>())
 const brokenPoster = reactive(new Set<string>())
@@ -56,37 +52,29 @@ const chevron = 'M9 6l6 6-6 6'
 </script>
 
 <template>
-  <div
-    class="grid grid-cols-1 gap-5 md:grid-cols-[minmax(0,16rem)_minmax(0,1fr)] md:gap-x-8 lg:grid-cols-[minmax(0,16rem)_minmax(0,1fr)_minmax(0,1fr)]"
-  >
+  <div class="grid grid-cols-1 gap-5 md:grid-cols-2">
     <h1 class="sr-only">今天</h1>
-    <!-- today's calendar leaf -->
-    <div class="mx-auto mb-3 w-full max-w-[18rem] self-start">
-      <div aria-hidden="true" class="flex h-7 items-center justify-around rounded-t-md bg-[var(--binding)] px-10">
-        <span class="size-2.5 rounded-full bg-bg shadow-[inset_0_1px_2px_rgb(0_0_0/0.5)]" />
-        <span class="size-2.5 rounded-full bg-bg shadow-[inset_0_1px_2px_rgb(0_0_0/0.5)]" />
+    <!-- today's calendar leaf, laid sideways as a banner -->
+    <div class="mb-2 md:col-span-2">
+      <div aria-hidden="true" class="flex h-6 items-center justify-around rounded-t-md bg-[var(--binding)] px-[18%]">
+        <span v-for="n in 4" :key="n" class="size-2.5 rounded-full bg-bg shadow-[inset_0_1px_2px_rgb(0_0_0/0.5)]" />
       </div>
       <div class="relative">
-        <div aria-hidden="true" class="absolute inset-x-2 top-4 -bottom-3 -rotate-1 rounded-b-sm bg-surface-2" />
+        <div aria-hidden="true" class="absolute inset-x-2 top-4 -bottom-2.5 rounded-b-sm bg-surface-2" />
         <div aria-hidden="true" class="absolute inset-x-1 top-4 -bottom-1.5 rounded-b-sm bg-surface shadow-[0_1px_0_var(--border)]" />
-        <header class="leaf relative bg-surface px-6 pt-7 pb-6 shadow-[0_1px_0_var(--border)]">
-          <div class="flex items-baseline justify-between text-sm text-muted">
-            <span>{{ leaf.year }}</span>
-            <span>{{ leaf.month }}</span>
+        <header class="leaf relative flex items-center gap-5 bg-surface px-6 pt-6 pb-5 shadow-[0_1px_0_var(--border)] md:gap-8 md:px-10">
+          <p class="font-serif text-7xl leading-none font-black text-today tabular-nums md:text-8xl">{{ leaf.day }}</p>
+          <div class="border-l border-line pl-5 md:pl-8">
+            <p class="font-serif text-2xl font-semibold tracking-[0.2em] md:text-3xl">{{ leaf.weekday }}</p>
+            <p class="mt-1 text-sm text-muted">{{ leaf.year }} 年 {{ leaf.month }}</p>
           </div>
-          <p class="my-1 text-center font-serif text-[7.5rem] leading-none font-black text-today tabular-nums md:text-[8.5rem]">
-            {{ leaf.day }}
-          </p>
-          <p class="border-t border-line pt-3 text-center font-serif text-2xl font-semibold tracking-[0.3em]">
-            {{ leaf.weekday }}
-          </p>
         </header>
       </div>
     </div>
 
       <StateMessage
         v-if="loading || error || !data?.slides.length"
-        class="min-w-0"
+        class="min-w-0 md:col-span-2"
         :loading="loading"
         :error="error"
         :empty="!data?.slides.length"
