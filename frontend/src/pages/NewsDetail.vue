@@ -47,7 +47,7 @@ const speakerIcon = 'M4 9v6h4l5 4V5L8 9H4Zm12.5-.5a5 5 0 0 1 0 7m2.5-10a9 9 0 0 
 </script>
 
 <template>
-  <article class="mx-auto max-w-[44rem]">
+  <article class="mx-auto max-w-[44rem] [overflow-wrap:anywhere]">
     <RouterLink to="/news" class="mb-4 inline-flex items-center gap-1 text-sm text-muted transition-colors hover:text-accent">
       <Icon :d="prevIcon" :size="15" />新聞列表
     </RouterLink>
