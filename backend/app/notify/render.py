@@ -38,16 +38,15 @@ def page(title: str, subtitle: str, body: str, footer_url: str | None, footer_pa
 </div></body></html>"""
 
 
-def news_article(order: int, title: str, content: str, analysis: str,
+def news_article(order: int, title: str, summary: str, url: str | None,
                  sources: list[tuple[str, str]]) -> str:
-    srcs = "、".join(link(url, name) for name, url in sources)
+    """Title, summary and a link to the full article on the site (the mail does not carry the full text)."""
+    srcs = "、".join(link(u, name) for name, u in sources)
+    more = f'<div style="margin:4px 0 8px;font-size:14px">{link(url, "閱讀全文與觀點分析")}</div>' if url else ""
     return f"""<div style="border-top:1px solid #e5e7eb;padding-top:20px;margin-top:20px">
 <h2 style="margin:0 0 8px;font-size:18px;line-height:1.5">{order}. {e(title)}</h2>
-{paragraphs(content)}
-<div style="background:#f5f7fb;border-left:3px solid {ACCENT};padding:12px 16px;margin:4px 0 12px;border-radius:0 6px 6px 0">
-<div style="font-weight:600;color:{ACCENT};font-size:14px;margin-bottom:4px">觀點</div>
-{paragraphs(analysis, "font-size:15px")}
-</div>
+{paragraphs(summary)}
+{more}
 <div style="color:{MUTED};font-size:13px">來源：{srcs}</div>
 </div>"""
 

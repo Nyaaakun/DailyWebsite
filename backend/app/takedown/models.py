@@ -23,3 +23,4 @@ class TakedownRequest(SQLModel, table=True):
     status: str = "pending"  # pending | done
     created_at: datetime = Field(default_factory=utcnow, index=True)
     handled_at: datetime | None = None
+    resolution: str = ""  # what the admin did, e.g. which article was removed

@@ -3,8 +3,10 @@ import { computed, reactive, ref, watch } from 'vue'
 import { api } from '../api/client'
 import type { AcgItem, AcgKind, AcgList } from '../api/types'
 import DateField from '../components/DateField.vue'
+import AdminButton from '../components/AdminButton.vue'
 import BackToTop from '../components/BackToTop.vue'
 import Icon from '../components/Icon.vue'
+import ImageCredit from '../components/ImageCredit.vue'
 import SearchBox from '../components/SearchBox.vue'
 import StateMessage from '../components/StateMessage.vue'
 import SubscribeButton from '../components/SubscribeButton.vue'
@@ -204,6 +206,11 @@ async function toggleTrack(i: AcgItem) {
 }
 
 const calendarIcon = 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4'
+// After the admin removes an item, drop it from both lists without reloading.
+function dropItem(id: number) {
+  for (const list of [data.value, pastData.value]) if (list) list.items = list.items.filter((i) => i.id !== id)
+}
+
 const bell = 'M6 16V11a6 6 0 0 1 12 0v5l2 2H4l2-2ZM10 20a2 2 0 0 0 4 0'
 </script>
 
@@ -322,6 +329,7 @@ const bell = 'M6 16V11a6 6 0 0 1 12 0v5l2 2H4l2-2ZM10 20a2 2 0 0 0 4 0'
                   @error="broken.add(e.item.id)"
                 />
               </component>
+              <ImageCredit :url="e.item.image_url" />
             </template>
             <component
               :is="linkOf(e.item) ? 'a' : 'div'"
@@ -404,6 +412,23 @@ const bell = 'M6 16V11a6 6 0 0 1 12 0v5l2 2H4l2-2ZM10 20a2 2 0 0 0 4 0'
                 class="underline-offset-4 hover:text-accent hover:underline"
               >{{ s.name }}</a>（{{ host(s.url) }}）</template></template>
             </p>
+            <div class="flex flex-wrap gap-2 empty:hidden" :class="!(e.item.url || e.item.sources.length) && 'mt-auto'">
+              <AdminButton
+                v-if="e.item.image_url"
+                class="mt-2"
+                label="移除圖片"
+                :confirm="`移除「${e.item.title}」的宣傳圖？`"
+                :action="() => api.removeAcgImage(e.item.id)"
+                @done="e.item.image_url = null"
+              />
+              <AdminButton
+                class="mt-2"
+                label="移除項目"
+                :confirm="`移除「${e.item.title}」？項目和所有人的追蹤都會刪除。`"
+                :action="() => api.removeAcg(e.item.id)"
+                @done="dropItem(e.item.id)"
+              />
+            </div>
           </div>
         </li>
       </ul>

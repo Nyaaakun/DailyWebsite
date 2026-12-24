@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { api } from '../api/client'
+import AdminButton from '../components/AdminButton.vue'
 import BackToTop from '../components/BackToTop.vue'
 import Icon from '../components/Icon.vue'
 import Leaf from '../components/Leaf.vue'
@@ -13,6 +14,8 @@ import { formatLong } from '../utils/date'
 import { buildSegments } from '../utils/segments'
 
 const route = useRoute()
+const router = useRouter()
+const gone = computed(() => error.value === '找不到這篇新聞')
 const id = computed(() => String(route.params.id))
 const { data: a, loading, error, reload } = useFetch(() => api.article(id.value), id)
 
@@ -48,7 +51,13 @@ const speakerIcon = 'M4 9v6h4l5 4V5L8 9H4Zm12.5-.5a5 5 0 0 1 0 7m2.5-10a9 9 0 0 
     <RouterLink to="/news" class="mb-4 inline-flex items-center gap-1 text-sm text-muted transition-colors hover:text-accent">
       <Icon :d="prevIcon" :size="15" />新聞列表
     </RouterLink>
-    <StateMessage :loading="loading" :error="error" skeleton="article" @retry="reload" />
+    <!-- removed (e.g. after a copyright request) or older than the one-year keep: say so plainly, no retry -->
+    <div v-if="gone" class="flex flex-col items-center rounded-lg bg-surface px-6 py-14 text-center shadow-[0_1px_0_var(--border)] ring-1 ring-line">
+      <p class="font-serif text-lg font-semibold">這篇新聞已經不在了</p>
+      <p class="mt-1.5 max-w-sm text-sm text-muted">可能已經被移除，或超過一年的保存期限。</p>
+      <RouterLink to="/news" class="mt-4 rounded-full bg-accent px-5 py-1.5 text-sm font-medium text-on-accent">看其他新聞</RouterLink>
+    </div>
+    <StateMessage v-else :loading="loading" :error="error" skeleton="article" @retry="reload" />
 
     <template v-if="a">
       <Leaf>
@@ -130,6 +139,15 @@ const speakerIcon = 'M4 9v6h4l5 4V5L8 9H4Zm12.5-.5a5 5 0 0 1 0 7m2.5-10a9 9 0 0 
           </section>
         </div>
       </Leaf>
+
+      <div class="mt-4 flex justify-end">
+        <AdminButton
+          label="移除這篇新聞"
+          :confirm="`移除「${a.title}」？文章會永久刪除，引用的來源之後也不會再被匯入。`"
+          :action="() => api.removeNews(a!.id)"
+          @done="router.replace('/news')"
+        />
+      </div>
 
       <nav aria-label="上一篇與下一篇" class="mt-8 grid grid-cols-2 gap-3">
         <RouterLink

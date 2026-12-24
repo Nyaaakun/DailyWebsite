@@ -69,6 +69,7 @@ class TakedownOut(BaseModel):
     status: str
     created_at: datetime
     handled_at: datetime | None
+    resolution: str = ""
 
 
 def _ip(request: Request) -> str:
@@ -144,12 +145,17 @@ def pending_count(session: Session = Depends(get_session)):
     return {"takedown": takedown, "access": access}
 
 
+class DoneIn(InputModel):
+    resolution: str = Field(default="", max_length=2000)
+
+
 @router.post("/api/admin/takedown/{request_id}/done", response_model=list[TakedownOut], dependencies=[Depends(require_admin)])
-def mark_done(request_id: int, session: Session = Depends(get_session)):
+def mark_done(request_id: int, body: DoneIn | None = None, session: Session = Depends(get_session)):
     row = session.get(TakedownRequest, request_id)
     if not row:
         raise HTTPException(404, "找不到這筆申請")
     row.status, row.handled_at = "done", utcnow()
+    row.resolution = (body.resolution.strip() if body else "")
     session.commit()
     return listing(session)
 

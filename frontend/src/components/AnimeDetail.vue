@@ -3,7 +3,9 @@ import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { api } from '../api/client'
 import type { AnimeDetail } from '../api/types'
 import { formatEpisode, formatLong, WEEKDAYS } from '../utils/date'
+import AdminButton from './AdminButton.vue'
 import Icon from './Icon.vue'
+import ImageCredit from './ImageCredit.vue'
 import StarRating from './StarRating.vue'
 
 const props = defineProps<{ id: number }>()
@@ -114,6 +116,14 @@ const close = 'M6 6l12 12M18 6 6 18'
               class="relative size-full object-contain"
               @error="imageBroken = true"
             />
+            <ImageCredit :url="anime.image_url" />
+            <AdminButton
+              class="absolute top-2 left-2"
+              label="移除圖片"
+              :confirm="`移除「${anime.title}」的宣傳圖？`"
+              :action="() => api.removeAnimeImage(anime!.id)"
+              @done="load(); emit('changed')"
+            />
           </div>
           <h2 class="font-serif text-2xl leading-snug font-bold">{{ anime.title }}</h2>
 
@@ -166,6 +176,13 @@ const close = 'M6 6l12 12M18 6 6 18'
           <section class="mt-6">
             <h3 class="mb-2 flex items-center gap-3 text-sm font-semibold text-muted">
               作品簡介<span aria-hidden="true" class="h-px flex-1 bg-line" />
+              <AdminButton
+                v-if="anime.synopsis"
+                label="移除簡介"
+                :confirm="`移除「${anime.title}」的簡介？`"
+                :action="() => api.removeAnimeSynopsis(anime!.id)"
+                @done="load()"
+              />
             </h3>
             <p class="whitespace-pre-line text-[15.5px] leading-[1.85]">{{ anime.synopsis || '（無簡介）' }}</p>
           </section>

@@ -13,6 +13,20 @@ from app.modules.news.schemas import (
 )
 
 CATEGORIES = ("international", "tech")
+KEEP_DAYS = 365  # older news is deleted by cleanup() (daily check)
+
+
+def cleanup(session: Session, today: Date | None = None) -> int:
+    from datetime import timedelta
+
+    from app.tz import today_tw
+
+    cutoff = (today or today_tw()) - timedelta(days=KEEP_DAYS)
+    old_ids = select(NewsArticle.id).where(NewsArticle.date < cutoff)
+    session.exec(delete(NewsSource).where(col(NewsSource.article_id).in_(old_ids)))
+    result = session.exec(delete(NewsArticle).where(NewsArticle.date < cutoff))
+    session.commit()
+    return result.rowcount or 0
 
 
 def ingest_news(session: Session, payload: NewsIngest) -> int:

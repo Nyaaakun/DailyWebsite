@@ -193,7 +193,14 @@ def daily_check(session: Session = Depends(get_session)):
         alerts.error("清理過期 ACG 資料失敗")
         removed = 0
 
+    from app.modules.news.service import cleanup as news_cleanup
     from app.takedown.router import cleanup as takedown_cleanup
+
+    try:
+        news_removed = news_cleanup(session)
+    except Exception:
+        alerts.error("清理一年前的新聞失敗")
+        news_removed = 0
 
     try:
         takedown_removed = takedown_cleanup(session)
@@ -202,7 +209,7 @@ def daily_check(session: Session = Depends(get_session)):
         takedown_removed = 0
 
     return {"date": today.isoformat(), "missing": missing, "notify": notify.safe_run(), "acg_removed": removed,
-            "takedown_removed": takedown_removed}
+            "takedown_removed": takedown_removed, "news_removed": news_removed}
 
 
 def install(app) -> None:

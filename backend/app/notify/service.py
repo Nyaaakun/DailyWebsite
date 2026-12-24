@@ -87,11 +87,15 @@ def compose_news(session: Session, user: User, day: Date, category: str) -> dict
     lines += [f"{a.order}. {a.title}" for a in articles]
     blocks = []
     for a in articles:
+        # Summary and a link only: the full article and analysis stay on the site.
         sources = [(src.name, src.url) for src in a.sources]
-        lines += ["", "━━━━━━━━━━━━━━━━", f"{a.order}. {a.title}", ""]
-        lines += [a.content.strip(), "", "【觀點】", a.analysis.strip(), "", "來源："]
-        lines += [f"・{name} {url}" for name, url in sources]
-        blocks.append(render.news_article(a.order, a.title, a.content, a.analysis, sources))
+        summary = a.summary.strip() or a.content.strip().splitlines()[0][:150]
+        url = _site(f"/news/{a.id}")
+        lines += ["", "━━━━━━━━━━━━━━━━", f"{a.order}. {a.title}", "", summary]
+        if url:
+            lines += ["", f"閱讀全文與觀點分析：{url}"]
+        lines += ["", "來源："] + [f"・{name} {u}" for name, u in sources]
+        blocks.append(render.news_article(a.order, a.title, summary, url, sources))
     toc = "".join(
         f'<li style="margin:2px 0">{render.e(a.title)}</li>' for a in articles
     )

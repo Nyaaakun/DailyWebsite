@@ -151,6 +151,15 @@ export interface TakedownRequest extends Omit<TakedownForm, 'confirm' | 'website
   status: 'pending' | 'done'
   created_at: string
   handled_at: string | null
+  resolution: string
+}
+
+export interface BlockedContent {
+  id: number
+  kind: 'image' | 'acg' | 'synopsis' | 'news_source'
+  value: string
+  label: string
+  created_at: string
 }
 
 export type SubscriptionKind = 'news' | 'anime' | 'acg'

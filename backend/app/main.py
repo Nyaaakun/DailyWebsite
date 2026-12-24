@@ -10,6 +10,7 @@ from app.auth.admin import router as admin_router
 from app.auth.router import router as auth_router
 from app.feedback.router import router as feedback_router
 from app.takedown.router import router as takedown_router
+from app.blocklist.router import router as blocklist_router
 from app.config import settings
 from app.db import init_db
 from app.ingest.router import router as ingest_router
@@ -35,7 +36,7 @@ app = FastAPI(title="Daily Website", lifespan=lifespan)
 app.middleware("http")(maintenance_gate)
 monitor.install(app)  # after the gate, so flood counting runs first
 
-for r in (auth_router, admin_router, alerts_router, maintenance_router, news_router, anime_router, acg_router, digest_router, ingest_router, notify_router, feedback_router, takedown_router):
+for r in (auth_router, admin_router, alerts_router, maintenance_router, news_router, anime_router, acg_router, digest_router, ingest_router, notify_router, feedback_router, takedown_router, blocklist_router):
     app.include_router(r)
 
 

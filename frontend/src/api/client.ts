@@ -1,6 +1,6 @@
 import { forgetUser } from '../composables/useAuth'
 import { router } from '../router'
-import type { AccessRequest, AcgItem, AcgList, AlertLevel, AllowedEmail, Maintenance, TakedownForm, TakedownRequest, AnimeDetail, Subscriptions, SubscriptionKind, AnimeSearchItem, Article, ArticleSummary, NewsPage, Schedule, Slide, Tracked } from './types'
+import type { AccessRequest, AcgItem, AcgList, AlertLevel, AllowedEmail, Maintenance, TakedownForm, TakedownRequest, BlockedContent, AnimeDetail, Subscriptions, SubscriptionKind, AnimeSearchItem, Article, ArticleSummary, NewsPage, Schedule, Slide, Tracked } from './types'
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(path, {
@@ -24,6 +24,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     const body = await res.json().catch(() => null)
     throw new Error(typeof body?.detail === 'string' ? body.detail : `${res.status} ${res.statusText}`)
   }
+  if (res.status === 204) return undefined as T
   return res.json()
 }
 
@@ -69,7 +70,16 @@ export const api = {
   rejectRequest: (email: string) =>
     request<AccessRequest[]>(`/api/admin/access-requests/${encodeURIComponent(email)}/reject`, { method: 'POST' }),
   takedownRequests: () => request<TakedownRequest[]>('/api/admin/takedown'),
-  takedownDone: (id: number) => request<TakedownRequest[]>(`/api/admin/takedown/${id}/done`, { method: 'POST' }),
+  takedownDone: (id: number, resolution: string) =>
+    request<TakedownRequest[]>(`/api/admin/takedown/${id}/done`, { method: 'POST', body: JSON.stringify({ resolution }) }),
+  // Admin removals (also added to the block list).
+  blocked: () => request<BlockedContent[]>('/api/admin/blocked'),
+  unblock: (id: number) => request<BlockedContent[]>(`/api/admin/blocked/${id}`, { method: 'DELETE' }),
+  removeNews: (id: number) => request<void>(`/api/admin/news/${id}`, { method: 'DELETE' }),
+  removeAnimeImage: (id: number) => request<void>(`/api/admin/anime/${id}/clear-image`, { method: 'POST' }),
+  removeAnimeSynopsis: (id: number) => request<void>(`/api/admin/anime/${id}/clear-synopsis`, { method: 'POST' }),
+  removeAcg: (id: number) => request<void>(`/api/admin/acg/${id}`, { method: 'DELETE' }),
+  removeAcgImage: (id: number) => request<void>(`/api/admin/acg/${id}/clear-image`, { method: 'POST' }),
   // Public form: no login, so no redirect on errors; field problems get one plain message.
   async sendTakedown(form: TakedownForm) {
     const res = await fetch('/api/takedown', {

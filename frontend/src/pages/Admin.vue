@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { api } from '../api/client'
-import type { AccessRequest, AlertLevel, AllowedEmail, Maintenance, TakedownRequest } from '../api/types'
+import type { AccessRequest, AlertLevel, AllowedEmail, BlockedContent, Maintenance, TakedownRequest } from '../api/types'
 import Icon from '../components/Icon.vue'
 import StateMessage from '../components/StateMessage.vue'
 import { user } from '../composables/useAuth'
@@ -77,13 +77,26 @@ const TAKEDOWN_LABELS: Record<string, string> = {
   remove: '移除', edit: '修改內容', credit: '補上或更正出處',
 }
 async function takedownDone(t: TakedownRequest) {
-  if (!confirm(`把「${t.name}」的申請標記為已處理？內容請先自行移除或修正。`)) return
+  const resolution = prompt(
+    `把「${t.name}」的申請標記為已處理。
+請簡單寫下怎麼處理的（例如：已移除 12/20 新聞〈…〉；已移除宣傳圖），會留在紀錄裡：`,
+  )
+  if (resolution === null) return
   try {
-    takedowns.value = await api.takedownDone(t.id)
+    takedowns.value = await api.takedownDone(t.id, resolution)
     refreshAdminBadge(true)
   } catch (e) {
     takedownError.value = e instanceof Error ? e.message : String(e)
   }
+}
+
+// Content removed by the admin; imports skip it. Unblocking lets the next import bring it back.
+const blocked = ref<BlockedContent[]>([])
+const BLOCK_KINDS: Record<string, string> = { image: '圖片', acg: 'ACG 項目', synopsis: '動畫簡介', news_source: '新聞來源' }
+api.blocked().then((r) => (blocked.value = r)).catch(() => {})
+async function unblock(b: BlockedContent) {
+  if (!confirm(`解除「${b.label || b.value}」？之後的匯入可能會再把它帶回來。`)) return
+  blocked.value = await api.unblock(b.id)
 }
 
 async function reject(r: AccessRequest) {
@@ -238,7 +251,7 @@ const ICONS = {
         <Icon :d="ICONS.inbox" :size="20" class="text-today" />著作權與內容移除申請
         <span v-if="openTakedowns()" class="rounded-full bg-today px-2 py-0.5 font-sans text-xs font-medium text-white">{{ openTakedowns() }}</span>
       </h2>
-      <p class="mt-1 text-sm leading-relaxed text-muted">網站不會自動移除內容。確認後請自行處理，再按「標記已處理」；已處理的申請一年後自動刪除。</p>
+      <p class="mt-1 text-sm leading-relaxed text-muted">網站不會自動移除內容。管理者在新聞頁、動畫資訊卡和 ACG 卡片上會看到紅色的「移除」按鈕；處理完再按「標記已處理」並寫下處理方式。已處理的申請一年後自動刪除。</p>
       <p v-if="takedownError" role="alert" class="mt-3 rounded-md bg-surface px-4 py-2.5 text-sm text-today">{{ takedownError }}</p>
       <p v-if="!takedowns.length && !takedownError" class="mt-3 text-sm text-muted">目前沒有申請。</p>
       <ul v-else class="mt-3 space-y-2">
@@ -262,7 +275,27 @@ const ICONS = {
             <div><dt class="text-xs text-muted">本站的內容位置</dt><dd class="whitespace-pre-line break-all">{{ t.locations }}</dd></div>
             <div><dt class="text-xs text-muted">對方的原作品</dt><dd class="whitespace-pre-line break-all">{{ t.work }}</dd></div>
             <div v-if="t.note"><dt class="text-xs text-muted">補充說明</dt><dd class="whitespace-pre-line">{{ t.note }}</dd></div>
+            <div v-if="t.resolution"><dt class="text-xs text-muted">處理方式</dt><dd class="whitespace-pre-line">{{ t.resolution }}</dd></div>
           </dl>
+        </li>
+      </ul>
+    </section>
+
+    <section v-if="blocked.length" class="mb-6 rounded-lg bg-surface p-5 shadow-[0_1px_0_var(--border)] md:p-6">
+      <h2 class="flex items-center gap-2 font-serif text-lg font-semibold">
+        <Icon :d="ICONS.inbox" :size="20" class="text-muted" />已移除的內容
+        <span class="font-sans text-sm font-normal text-muted">{{ blocked.length }}</span>
+      </h2>
+      <p class="mt-1 text-sm leading-relaxed text-muted">這些內容被移除後，之後的匯入會自動略過並寄警告信。解除後，下次匯入可能會再出現。</p>
+      <ul class="mt-3 divide-y divide-line text-sm">
+        <li v-for="b in blocked" :key="b.id" class="flex items-center gap-3 py-2">
+          <span class="shrink-0 rounded-full bg-surface-2 px-2 py-0.5 text-xs text-muted">{{ BLOCK_KINDS[b.kind] ?? b.kind }}</span>
+          <span class="min-w-0 flex-1">
+            <span class="block truncate">{{ b.label || b.value }}</span>
+            <span v-if="b.label && b.value !== b.label" class="block truncate text-xs text-muted">{{ b.value }}</span>
+          </span>
+          <span class="shrink-0 text-xs text-muted">{{ formatTime(b.created_at) }}</span>
+          <button type="button" class="shrink-0 rounded-full px-3 py-1 text-xs text-accent hover:bg-accent-soft" @click="unblock(b)">解除</button>
         </li>
       </ul>
     </section>

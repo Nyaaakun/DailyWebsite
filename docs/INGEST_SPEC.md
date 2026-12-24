@@ -50,7 +50,7 @@ curl -X POST https://<網站>/api/ingest -H "X-API-Key: <key>" -H "Content-Type:
     {
       "title": "文章標題",
       "summary": "一句話摘要（選填）",
-      "content": "完整內容。段落之間用空行分隔（\\n\\n）。",
+      "content": "用自己的話整理的內容。段落之間用空行分隔（\\n\\n）。",
       "analysis": "觀點分析。段落之間用空行分隔。",
       "sources": [
         { "name": "Reuters", "url": "https://www.reuters.com/..." }
@@ -68,7 +68,7 @@ curl -X POST https://<網站>/api/ingest -H "X-API-Key: <key>" -H "Content-Type:
 | `date` | ✔ | 新聞日期，格式 `YYYY-MM-DD` |
 | `international` / `tech` | ✔ | 文章陣列，各 5 篇（上限 10），順序即顯示順序 |
 | `title` | ✔ | 標題 |
-| `content` | ✔ | 完整文章內容 |
+| `content` | ✔ | 文章內容：用自己的話整理多個來源的事實，不要整段複製或直接翻譯原文 |
 | `analysis` | ✔ | 觀點分析 |
 | `sources` | ✔ | 至少一個來源，每個需有 `name` 與 `url` |
 | `summary` | | 摘要，顯示在內頁標題下方 |
@@ -110,7 +110,7 @@ curl -X POST https://<網站>/api/ingest -H "X-API-Key: <key>" -H "Content-Type:
 | `items` | ✔ | 當天更新的作品陣列 |
 | `title` | ✔ | 作品名稱，**覆蓋用的 key，寫法必須每次一致** |
 | `episode` | | 最新集數，數字或文字皆可（例如 `5`、`"12 (完)"`）。只寫這一季的集數，不要寫通算集數；查不到就填 `"?"`，不要加其他說明文字 |
-| `synopsis` | | 作品簡介 |
+| `synopsis` | | 作品簡介：用自己的話寫，不要複製官方或平台的簡介 |
 | `official_url` | | 官方網站 |
 | `image_url` | | 宣傳圖網址（主視覺或海報），規則和 ACG 的 `image_url` 一樣：必須是 `https://`、直接指向圖片檔（jpg / png / webp / gif / avif），不能是 svg 或網頁。不符合的話網站只會丟掉圖片，其他資料照常匯入。顯示在追蹤清單、全部作品和作品資訊卡。只要給過一次，之後不用重複給 |
 | `premiere_date` | | 首播日期（`YYYY-MM-DD`），用來決定「追蹤清單」的開播季度。沒給的話以第一次匯入的日期推算。只要第一次給過，之後每天不用重複給 |
@@ -235,11 +235,13 @@ curl -X POST https://<網站>/api/ingest -H "X-API-Key: <key>" -H "Content-Type:
 
 > 完成今日資料整理後，請輸出兩個 UTF-8 JSON 檔案到 `C:\Users\hp\Desktop\DailyWebsite\inbox\`：
 >
-> 1. `news_<今天日期>.json`：`{"type":"news","date":"<今天 YYYY-MM-DD>","international":[5 篇],"tech":[5 篇]}`，每篇包含 `title`、`summary`、`content`（完整內容，段落用空行分隔）、`analysis`（觀點分析）、`sources`（`[{"name","url"}]`，至少一個）。
+> 1. `news_<今天日期>.json`：`{"type":"news","date":"<今天 YYYY-MM-DD>","international":[5 篇],"tech":[5 篇]}`，每篇包含 `title`、`summary`、`content`（用自己的話整理的內容，段落用空行分隔）、`analysis`（觀點分析）、`sources`（`[{"name","url"}]`，至少一個）。
 > 2. `anime_<昨天日期>.json`：`{"type":"anime","date":"<昨天 YYYY-MM-DD>","items":[...]}`，只列出昨天有更新的作品，每部包含 `title`、`episode`、`synopsis`、`official_url`、`image_url`（官方宣傳圖，規則見下方）、`premiere_date`（這一季的首播日期 YYYY-MM-DD；續作如「第二季」請填第二季的首播日）、`platforms`（`[{"name","url"}]`，台灣可觀看平台）。
 >
 > 規則：
 > - 先讀 `C:\Users\hp\Desktop\DailyWebsite\inbox\state\anime_items.json`（週期表上 30 天內有更新的作品）。裡面 `has_synopsis` 為 `true` 的作品已經有簡介，不要再送 `synopsis`；`has_image` 為 `true` 的已經有能顯示的宣傳圖，不要再送 `image_url`。檔案裡沒有的作品是新作品，簡介和宣傳圖都要送。
+> - 新聞 `content` 要**用自己的話**整理多個來源的事實，不要整段複製原文，也不要把外文報導直接翻成中文；需要引用原文時只引一兩句，並寫明出自哪個媒體。`summary`、`analysis` 也一樣要自己寫。
+> - 動畫簡介 `synopsis` 用繁體中文、自己的話寫兩三句，不要複製官方網站或平台上的簡介，也不要劇透。
 > - 作品名稱 `title` 必須使用固定寫法（統一使用官方繁體中文名稱，季數固定寫成「第二季」這種格式），同一部作品每次都要一模一樣。
 > - 所有網址（`url`、`image_url`、`official_url`）都必須是 `http://` 或 `https://` 開頭的完整網址，沒有網址就填 `null`。
 > - 動畫宣傳圖 `image_url`：請找官方主視覺或海報，優先用官方網站或官方社群上的圖。網址必須是 `https://` 開頭、直接指向 jpg / png / webp / gif / avif 圖片檔（不是網頁、不是 svg）。檔案不要超過 2 MB，優先用官網的分享圖（網頁 `og:image`，通常 1200×630）而不是原尺寸主視覺。不要用短網址、圖床轉貼、搜尋引擎快取或來路不明的網站。找不到合適的就不要送這個欄位（送 `null` 會清掉已經有的圖）。
@@ -293,7 +295,7 @@ curl -X POST https://<網站>/api/ingest -H "X-API-Key: <key>" -H "Content-Type:
 > - 宣傳圖 `image_url`：找官方主視覺或海報，優先用官方網站或官方社群上的圖。網址必須是 `https://` 開頭、直接指向 jpg / png / webp / gif / avif 圖片檔（不是網頁、不是 svg）。檔案不要超過 2 MB，優先用官網的分享圖（網頁 `og:image`，通常 1200×630）而不是原尺寸主視覺。不要用短網址、圖床轉貼、搜尋引擎快取或來路不明的網站。已經有圖（`has_image` 為 `true`）或找不到合適的圖，就不要放這個欄位。`image_broken` 為 `true` 的作品，原本那張圖網站顯示不出來（例如官網禁止其他網站引用），請換**另一個網站**的圖，不要再用同一個網站。匯入前會再實際測試一次，顯示不出來的圖會被自動拿掉。
 > - 觀看平台 `platforms`：只要有放，就要列出這部作品在台灣的**全部**平台（會整組替換），每個平台給 `name` 和 `url`。平台名稱沿用 `anime_items.json` 裡的寫法。`url` 要是該作品在平台上的頁面（例如巴哈姆特動畫瘋的作品頁），不是平台首頁；真的找不到就填 `null`。平台都已經有網址的作品不要放 `platforms`。
 > - 官方網站 `official_url`：只補 `has_official_url` 為 `false` 的作品。
-> - 簡介 `synopsis`：只補 `has_synopsis` 為 `false` 的作品，用繁體中文寫兩三句，不要劇透。已經有簡介的作品不要放這個欄位。
+> - 簡介 `synopsis`：只補 `has_synopsis` 為 `false` 的作品，用繁體中文、自己的話寫兩三句，不要複製官方網站或平台上的簡介，也不要劇透。已經有簡介的作品不要放這個欄位。
 > - 所有網址都用 `https://` 開頭的完整網址，只用官方或知名平台的網址，不要用短網址或轉址連結。
 > - 不確定的資料不要猜，寧可不放。
 > - 沒有任何要補的作品時，不要產生檔案。

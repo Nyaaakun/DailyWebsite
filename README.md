@@ -51,6 +51,8 @@ cd frontend; npm run dev
 
 使用者點右上角頭像會進到帳號頁 `/account`（個人資料、登出），再連到各自獨立的訂閱一覽 `/account/subscriptions`、使用說明 `/account/guide`、回報問題 `/account/feedback`、刪除帳號 `/account/delete`。回報問題會寄 `DailyWebsiteFeedback: [問題|建議|其他] <內容開頭>` 給 `ALERT_TO`，信裡附使用者帳號、來源頁面和瀏覽器，每人 24 小時最多 5 次。刪除帳號會立即永久刪除該使用者的 session、追蹤、評分、ACG 追蹤、訂閱、寄信紀錄，並從允許名單移除，同時寄 `DailyWebsiteNotification: 帳號已刪除：<名稱>` 給 `ALERT_TO`；管理者帳號不能自行刪除。
 
+管理者在新聞文章頁、動畫資訊卡（圖片、簡介）和 ACG 卡片（圖片、整個項目）上有紅色「移除」按鈕。移除的內容會記進 `blocked_content` 表，之後匯入會自動略過並寄 warning（`app/blocklist/service.py`），管理頁「已移除的內容」可以解除。新聞保留一年，舊的由 daily-check 刪除。
+
 每頁頁尾在「隱私權政策」旁有「內容來源與著作權」頁 `/copyright`（不用登入），頁內附「著作權與內容移除申請」表單（`takedown_request` 表）：送出後寄 `DailyWebsiteAlert: [copyright] 著作權與內容移除申請：<名稱>` 給 `ALERT_TO`，管理頁列出申請並可標記已處理，管理按鈕上的紅點顯示未處理的移除申請和使用申請件數，網站不會自動移除內容。防濫用：隱藏欄位、同一 IP 每小時 3 次、全站每天 20 次；已處理的申請一年後由 daily-check 刪除。
 
 不在名單上的帳號登入時會自動送出「使用申請」（`access_request` 表），登入頁顯示「申請中」，並寄一封 `DailyWebsiteNotification: 新的使用申請：<名稱>` 給 `ALERT_TO`（同一個帳號重複登入不會重寄）。管理者在管理頁核准後，帳號加入允許名單，並寄 `DailyWebsiteNotification: 你的 Daily 帳號已開通` 給對方；拒絕後對方再登入只會看到沒有權限，不會再通知。待審核申請超過 30 筆時暫停接受新申請。
@@ -61,7 +63,7 @@ cd frontend; npm run dev
 
 ## Email 訂閱通知
 
-新聞頁和動畫頁有「訂閱 email」按鈕。資料匯入後，Vercel 會替訂閱者準備最新一天的新聞信（國際、科技各一封）；動畫只列訂閱者自己追蹤、而且當天有更新的作品，都沒有更新就不寄。每人每天每種最多一封，不會重複。ACG 頁的訂閱是個人提醒：使用者追蹤的項目在開始（或多天活動的最後一天）前一天寄一封，由匯入後和每天 10:00 的 daily-check 檢查。信件由 Google Apps Script 在你的 Gmail 建立成草稿，再由你自己的寄信程式寄出。信件同時有 HTML 排版版本和純文字版本，收件端會自動選擇。
+新聞頁和動畫頁有「訂閱 email」按鈕。資料匯入後，Vercel 會替訂閱者準備最新一天的新聞信（國際、科技各一封，每篇只放摘要、來源和網站全文連結）；動畫只列訂閱者自己追蹤、而且當天有更新的作品，都沒有更新就不寄。每人每天每種最多一封，不會重複。ACG 頁的訂閱是個人提醒：使用者追蹤的項目在開始（或多天活動的最後一天）前一天寄一封，由匯入後和每天 10:00 的 daily-check 檢查。信件由 Google Apps Script 在你的 Gmail 建立成草稿，再由你自己的寄信程式寄出。信件同時有 HTML 排版版本和純文字版本，收件端會自動選擇。
 
 1. 在 Gmail 帳號建立 Apps Script，貼上 `docs/notify_apps_script.gs`；在「專案設定」勾選顯示 `appsscript.json`，內容換成 `docs/notify_appsscript.json`（只要求 `gmail.compose` 權限：能建立草稿，不能讀取或刪除信件）
 2. 指令碼屬性：`NOTIFY_SECRET`（必填，一串亂碼）、`SENDER_NAME`（選填，寄件人顯示名稱；不設就用 Gmail 帳號本身的名稱）、`ALERT_TO`（選填，問題警報的收件人；不設就寄給 Apps Script 所屬的 Gmail 帳號）

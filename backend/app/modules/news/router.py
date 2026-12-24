@@ -27,9 +27,13 @@ def search_news(
     return service.search(session, q, limit)
 
 
+# Shown on the page as is (also used by the page to tell "gone" from "network problem").
+NOT_FOUND = "找不到這篇新聞"
+
+
 @router.get("/{article_id}", response_model=ArticleOut)
 def get_news(article_id: int, session: Session = Depends(get_session)):
     article = service.get_article(session, article_id)
     if not article:
-        raise HTTPException(404, "Article not found")
+        raise HTTPException(404, NOT_FOUND)
     return article

@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { api } from '../api/client'
 import AnimeDetail from '../components/AnimeDetail.vue'
 import Icon from '../components/Icon.vue'
+import ImageCredit from '../components/ImageCredit.vue'
 import StateMessage from '../components/StateMessage.vue'
 import { useFetch } from '../composables/useFetch'
 import { featureByKey } from '../features'
@@ -102,6 +103,7 @@ const chevron = 'M9 6l6 6-6 6'
               class="absolute inset-0 size-full object-cover transition duration-500 group-hover:scale-105"
               @error="broken.add(i)"
             />
+            <ImageCredit :url="s.image_url" />
           </component>
 
           <div class="flex min-w-0 flex-1 flex-col p-5 md:p-6">
