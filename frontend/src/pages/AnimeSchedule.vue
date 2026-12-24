@@ -84,7 +84,7 @@ function close() {
 <template>
   <div>
     <div class="mb-5 flex flex-wrap items-center gap-3">
-      <h1 class="font-serif text-2xl font-semibold md:text-3xl">動畫</h1>
+      <h1 class="w-full font-serif text-2xl font-semibold md:text-3xl">動畫</h1>
 
       <div class="flex rounded-full border border-line bg-surface p-0.5 text-sm" role="tablist">
         <button

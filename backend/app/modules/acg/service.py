@@ -11,7 +11,7 @@ from app.tz import today_tw
 
 KIND_LABELS = {"movie": "電影", "game": "遊戲", "book": "書", "event": "活動", "concert": "演唱會", "goods": "周邊"}
 START_WORDS = {"movie": "上映", "game": "發售", "book": "出版", "event": "開始", "concert": "開演", "goods": "發售"}
-PAST_LIMIT = 100
+PAST_LIMIT = 1000  # past items are only fetched while searching
 RECENT_DAYS = 7  # releases without an end date stay under "upcoming" this long
 KEEP_DAYS = 365  # items that ended longer ago are deleted by cleanup()
 

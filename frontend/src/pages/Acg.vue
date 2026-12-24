@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
 import { api } from '../api/client'
 import type { AcgItem, AcgKind, AcgList } from '../api/types'
 import Icon from '../components/Icon.vue'
@@ -20,11 +19,6 @@ const KINDS: { key: AcgKind; label: string; icon: string }[] = [
 const KIND_ICON = Object.fromEntries(KINDS.map((k) => [k.key, k.icon])) as Record<AcgKind, string>
 const KIND_LABEL = Object.fromEntries(KINDS.map((k) => [k.key, k.label])) as Record<AcgKind, string>
 
-const route = useRoute()
-const router = useRouter()
-const past = computed(() => route.query.view === 'past')
-const setPast = (on: boolean) => router.replace({ query: { ...route.query, view: on ? 'past' : undefined } })
-
 const data = ref<AcgList | null>(null)
 const loading = ref(true)
 const error = ref<string | null>(null)
@@ -32,7 +26,7 @@ async function load() {
   loading.value = true
   error.value = null
   try {
-    data.value = await api.acg(past.value)
+    data.value = await api.acg()
   } catch (e) {
     error.value = e instanceof Error ? e.message : String(e)
   } finally {
@@ -40,12 +34,40 @@ async function load() {
   }
 }
 load()
-watch(past, load)
 
 const kind = ref<AcgKind | null>(null)
 const region = ref<'all' | 'tw' | 'jp'>('all')
 const trackedOnly = ref(false)
 const q = ref('')
+const from = ref('')
+const to = ref('')
+
+// Ended items are not listed; they only turn up while searching (by words or by dates).
+const searching = computed(() => !!(q.value.trim() || from.value || to.value))
+const pastData = ref<AcgList | null>(null)
+const pastLoading = ref(false)
+watch(searching, async (on) => {
+  if (!on || pastData.value || pastLoading.value) return
+  pastLoading.value = true
+  try {
+    pastData.value = await api.acg(true)
+  } catch (e) {
+    error.value = e instanceof Error ? e.message : String(e)
+  } finally {
+    pastLoading.value = false
+  }
+})
+const pastIds = computed(() => new Set((pastData.value?.items ?? []).map((i) => i.id)))
+const isPast = (i: AcgItem) => pastIds.value.has(i.id)
+const pool = computed(() => [...(data.value?.items ?? []), ...(searching.value ? pastData.value?.items ?? [] : [])])
+
+// An item is in the picked period if any of its days falls inside it; a ticket-sale card if its sale date does.
+const overlaps = (start: string | null, end: string | null) =>
+  !!start && (!from.value || (end || start) >= from.value) && (!to.value || start <= to.value)
+function clearDates() {
+  from.value = ''
+  to.value = ''
+}
 // Matches title, summary, related show, place, platforms, notes and source names; case-insensitive.
 const matches = (i: AcgItem, needle: string) =>
   [i.title, i.summary, i.related, i.location, i.platforms.join(' '), i.date_note, i.sale_note, KIND_LABEL[i.kind], ...i.sources.map((s) => s.name)]
@@ -54,7 +76,7 @@ const matches = (i: AcgItem, needle: string) =>
     .includes(needle)
 
 const filtered = computed(() =>
-  (data.value?.items ?? []).filter(
+  pool.value.filter(
     (i) =>
       (!kind.value || i.kind === kind.value) &&
       (region.value === 'all' || i.region === region.value) &&
@@ -81,12 +103,12 @@ const entries = computed<Entry[]>(() => {
   const today = data.value?.today ?? ''
   const out: Entry[] = []
   for (const i of filtered.value) {
-    out.push({ key: `${i.id}`, item: i, sale: false, date: i.starts_on })
-    if (!past.value && i.sale_on && i.sale_on >= today && i.status !== 'cancelled')
+    const dated = !from.value && !to.value
+    if (dated || overlaps(i.starts_on, i.ends_on)) out.push({ key: `${i.id}`, item: i, sale: false, date: i.starts_on })
+    if (!isPast(i) && i.sale_on && i.sale_on >= today && i.status !== 'cancelled' && (dated || overlaps(i.sale_on, i.sale_on)))
       out.push({ key: `${i.id}-sale`, item: i, sale: true, date: i.sale_on })
   }
-  if (!past.value)
-    out.sort((a, b) => (a.date ?? '9999') .localeCompare(b.date ?? '9999') || a.item.title.localeCompare(b.item.title))
+  out.sort((a, b) => (a.date ?? '9999') .localeCompare(b.date ?? '9999') || a.item.title.localeCompare(b.item.title))
   return out
 })
 
@@ -103,7 +125,7 @@ const groups = computed(() => {
   for (const e of entries.value) {
     const s = e.date
     let label: string
-    if (past.value) label = s ? `${s.slice(0, 4)} 年 ${Number(s.slice(5, 7))} 月` : '日期未定'
+    if (isPast(e.item)) label = s ? `已結束・${s.slice(0, 4)} 年 ${Number(s.slice(5, 7))} 月` : '已結束'
     else if (!s) label = '日期未定'
     else if (s < today && !e.sale && !e.item.ends_on) label = RECENT
     else if (s <= today) label = '進行中・今天'
@@ -112,10 +134,11 @@ const groups = computed(() => {
     else label = `${s.slice(0, 4)} 年 ${Number(s.slice(5, 7))} 月`
     put(label, e)
   }
-  const rank = (l: string) => (FIXED.includes(l) ? FIXED.indexOf(l) : l === '日期未定' ? 99 : 10)
+  // Upcoming groups first; ended ones after them, newest month first.
+  const rank = (l: string) => (FIXED.includes(l) ? FIXED.indexOf(l) : l === '日期未定' ? 99 : l.startsWith('已結束') ? 100 : 10)
   return [...map.entries()]
-    .map(([label, items]) => ({ label, items }))
-    .sort((a, b) => rank(a.label) - rank(b.label))
+    .map(([label, items]) => ({ label, items: label.startsWith('已結束') ? items.reverse() : items }))
+    .sort((a, b) => rank(a.label) - rank(b.label) || (rank(a.label) === 100 ? b.label.localeCompare(a.label, 'en', { numeric: true }) : 0))
 })
 
 // The ticket stub on the left of each card: month, big day number, weekday (or the end date for multi-day items).
@@ -178,6 +201,7 @@ async function toggleTrack(i: AcgItem) {
   }
 }
 
+const calendarIcon = 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4'
 const bell = 'M6 16V11a6 6 0 0 1 12 0v5l2 2H4l2-2ZM10 20a2 2 0 0 0 4 0'
 </script>
 
@@ -185,19 +209,23 @@ const bell = 'M6 16V11a6 6 0 0 1 12 0v5l2 2H4l2-2ZM10 20a2 2 0 0 0 4 0'
   <div class="mx-auto max-w-6xl">
     <div class="mb-5 flex flex-wrap items-center gap-3">
       <h1 class="font-serif text-2xl font-semibold md:text-3xl">ACG 新品與活動</h1>
-      <div class="flex rounded-full border border-line bg-surface p-0.5 text-sm" role="tablist">
-        <button
-          v-for="v in [false, true]"
-          :key="String(v)"
-          type="button"
-          role="tab"
-          :aria-selected="past === v"
-          class="rounded-full px-3.5 py-1 transition"
-          :class="past === v ? 'bg-accent font-medium text-on-accent' : 'text-muted hover:text-fg'"
-          @click="setPast(v)"
-        >{{ v ? '過去' : '即將到來' }}</button>
+      <div class="order-last flex w-full flex-wrap items-center gap-2 sm:order-none sm:ml-auto sm:w-auto sm:flex-nowrap">
+        <SearchBox v-model="q" placeholder="搜尋名稱、地點、相關作品…" class="w-full sm:w-56" />
+        <!-- period search: either end may be left open -->
+        <div class="flex flex-1 items-center gap-1 rounded-full border border-line bg-surface px-3 py-1.5 text-sm focus-within:border-accent sm:flex-none">
+          <Icon :d="calendarIcon" :size="16" class="shrink-0 text-muted" />
+          <input v-model="from" type="date" aria-label="開始日期" :max="to || undefined" class="min-w-0 flex-1 bg-transparent outline-none" :class="!from && 'text-muted'" />
+          <span class="text-muted">–</span>
+          <input v-model="to" type="date" aria-label="結束日期" :min="from || undefined" class="min-w-0 flex-1 bg-transparent outline-none" :class="!to && 'text-muted'" />
+          <button
+            v-if="from || to"
+            type="button"
+            aria-label="清除日期"
+            class="grid size-5 shrink-0 place-items-center rounded-full text-muted transition hover:bg-surface-2 hover:text-fg"
+            @click="clearDates"
+          >✕</button>
+        </div>
       </div>
-      <SearchBox v-model="q" placeholder="搜尋名稱、地點、相關作品…" class="order-last w-full sm:order-none sm:ml-auto sm:w-64" />
       <SubscribeButton kind="acg" />
     </div>
 
@@ -241,8 +269,8 @@ const bell = 'M6 16V11a6 6 0 0 1 12 0v5l2 2H4l2-2ZM10 20a2 2 0 0 0 4 0'
     <StateMessage
       :loading="loading && !data"
       :error="error"
-      :empty="!!data && !filtered.length"
-      :empty-text="q.trim() ? `找不到「${q.trim()}」相關的項目。` : past ? '沒有過去的項目。' : '目前沒有符合條件的項目。'"
+      :empty="!!data && !groups.length"
+      :empty-text="pastLoading ? '正在搜尋過去的項目…' : searching ? '找不到符合的項目（包含已結束的）。' : '目前沒有符合條件的項目。'"
       @retry="load"
     />
 
@@ -321,7 +349,7 @@ const bell = 'M6 16V11a6 6 0 0 1 12 0v5l2 2H4l2-2ZM10 20a2 2 0 0 0 4 0'
             </div>
 
             <button
-              v-if="!past && e.item.status !== 'cancelled'"
+              v-if="!isPast(e.item) && e.item.status !== 'cancelled'"
               type="button"
               :disabled="busy === e.item.id"
               :aria-pressed="e.item.is_tracked"
