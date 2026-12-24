@@ -197,10 +197,9 @@ const bell = 'M6 16V11a6 6 0 0 1 12 0v5l2 2H4l2-2ZM10 20a2 2 0 0 0 4 0'
           @click="setPast(v)"
         >{{ v ? '過去' : '即將到來' }}</button>
       </div>
-      <SubscribeButton kind="acg" class="sm:ml-auto" />
+      <SearchBox v-model="q" placeholder="搜尋名稱、地點、相關作品…" class="order-last w-full sm:order-none sm:ml-auto sm:w-64" />
+      <SubscribeButton kind="acg" />
     </div>
-
-    <SearchBox v-model="q" placeholder="搜尋名稱、地點、相關作品…" class="mb-3" />
 
     <!-- filters -->
     <div class="mb-3 -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 text-sm no-scrollbar md:mx-0 md:flex-wrap md:px-0">

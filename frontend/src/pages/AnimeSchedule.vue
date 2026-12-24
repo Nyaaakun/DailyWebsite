@@ -96,13 +96,11 @@ function close() {
           class="rounded-full px-3.5 py-1 transition"
           :class="view === t.key ? 'bg-accent font-medium text-on-accent' : 'text-muted hover:text-fg'"
           @click="setView(t.key)"
-        >{{ t.label }}<span v-if="t.key === 'tracked' && tracked" class="ml-1 text-xs opacity-80">{{ tracked.total }}</span></button>
+        >{{ t.label }}</button>
       </div>
 
-      <SubscribeButton kind="anime" class="sm:ml-auto" />
-
-      <div class="flex w-full items-center gap-2">
-        <AnimeSearch class="min-w-0 flex-1" @select="open" />
+      <div class="order-last flex w-full items-center gap-2 sm:order-none sm:ml-auto sm:w-auto">
+        <AnimeSearch class="min-w-0 flex-1 sm:w-64 sm:flex-none" @select="open" />
         <button
           v-if="view === 'schedule'"
           type="button"
@@ -112,6 +110,8 @@ function close() {
           @click="trackedOnly = !trackedOnly"
         >只看追蹤</button>
       </div>
+
+      <SubscribeButton kind="anime" />
     </div>
 
     <template v-if="showTracked">

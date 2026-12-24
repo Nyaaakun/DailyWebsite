@@ -76,7 +76,7 @@ const searchIcon = 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14Zm9 16-4-4'
 </script>
 
 <template>
-  <div class="relative w-full sm:w-72">
+  <div class="relative w-full">
     <label class="flex items-center gap-2 rounded-full border border-line bg-surface px-3.5 py-2 focus-within:border-accent">
       <Icon :d="searchIcon" :size="16" class="shrink-0 text-muted" />
       <input

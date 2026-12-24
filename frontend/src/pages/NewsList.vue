@@ -78,8 +78,8 @@ const next = 'M9 6l6 6-6 6'
   <div class="mx-auto max-w-[56rem]">
     <div class="mb-6 flex flex-wrap items-center gap-3">
       <h1 class="font-serif text-2xl font-semibold md:text-3xl">新聞</h1>
-      <SubscribeButton kind="news" class="ml-auto" />
-      <SearchBox v-model="text" placeholder="搜尋新聞標題或內容…" class="w-full" />
+      <SearchBox v-model="text" placeholder="搜尋新聞標題或內容…" class="order-last w-full sm:order-none sm:ml-auto sm:w-64" />
+      <SubscribeButton kind="news" class="ml-auto sm:ml-0" />
     </div>
 
     <!-- search results replace the timeline while there is a query -->

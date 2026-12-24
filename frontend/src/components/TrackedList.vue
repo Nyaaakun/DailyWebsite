@@ -21,8 +21,6 @@ const now = new Date()
 const currentKey = `${now.getFullYear()}-${Math.floor(now.getMonth() / 3) + 1}`
 
 const shown = computed(() => (recent.value ? recentItems.value : props.data.seasons.flatMap((s) => s.items)))
-const trackedCount = computed(() => shown.value.filter((i) => i.is_tracked).length)
-const rated = computed(() => props.data.seasons.flatMap((s) => s.items).filter((i) => i.rating))
 const RECENT_DAYS = 30
 const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 const cutoff = iso(new Date(now.getFullYear(), now.getMonth(), now.getDate() - RECENT_DAYS))
@@ -47,9 +45,6 @@ const dayParts = (d: string) => {
   const [y, m, day] = d.split('-').map(Number)
   return { day, month: `${m} 月`, weekday: WEEKDAY_NAMES[new Date(y, m - 1, day).getDay()] }
 }
-const average = computed(() =>
-  rated.value.length ? (rated.value.reduce((n, i) => n + (i.rating ?? 0), 0) / rated.value.length).toFixed(1) : null,
-)
 </script>
 
 <template>
@@ -63,12 +58,6 @@ const average = computed(() =>
     </div>
 
     <template v-else>
-      <p class="mb-6 flex flex-wrap items-baseline gap-x-5 gap-y-1 text-sm text-muted">
-        <span>共 <strong class="font-serif text-lg text-fg tabular-nums">{{ shown.length }}</strong> 部</span>
-        <span v-if="all">追蹤 <strong class="font-serif text-lg text-accent tabular-nums">{{ trackedCount }}</strong> 部</span>
-        <span v-if="!all">已評分 <strong class="font-serif text-lg text-fg tabular-nums">{{ rated.length }}</strong> 部</span>
-        <span v-if="!all && average">平均 <strong class="font-serif text-lg text-amber-500 tabular-nums">★ {{ average }}</strong></span>
-      </p>
 
       <ol v-if="recent" class="relative">
         <span aria-hidden="true" class="absolute top-2 bottom-2 left-[2.5rem] hidden w-px bg-line md:block" />
