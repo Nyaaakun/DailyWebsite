@@ -1,3 +1,4 @@
+import random
 from datetime import date as Date
 
 from fastapi import APIRouter, Depends
@@ -23,6 +24,7 @@ class Slide(BaseModel):
     line_links: list[str] = []
     image_url: str | None
     image_link: str | None = None
+    images: list[dict] = []  # ACG: picture candidates in random order ({url, link}); the page skips ones that fail
     line_images: list[str | None] = []
     line_notes: list[str] = []
     link: str
@@ -78,7 +80,10 @@ def today(user: User = Depends(current_user), session: Session = Depends(get_ses
 
     week = acg_service.this_week(session, user.id)
     if week:
-        pictured = next((i for i in week if i.image_url), None)
+        # A random item of this week that has a picture (a fresh pick on every visit).
+        pictured = [i for i in week if i.image_url]
+        random.shuffle(pictured)
+        images = [{"url": i.image_url, "link": _acg_link(i) or None} for i in pictured[:5]]
         slides.append(
             Slide(
                 feature="acg",
@@ -86,8 +91,9 @@ def today(user: User = Depends(current_user), session: Session = Depends(get_ses
                 heading=f"本週 ACG · {len(week)} 項",
                 lines=[f"{acg_service.KIND_LABELS.get(i.kind, '')}｜{i.title}" for i in week[:5]],
                 line_links=[_acg_link(i) for i in week[:5]],
-                image_url=pictured.image_url if pictured else None,
-                image_link=(_acg_link(pictured) or None) if pictured else None,
+                image_url=images[0]["url"] if images else None,
+                image_link=images[0]["link"] if images else None,
+                images=images,
                 link="/acg",
             )
         )

@@ -2,6 +2,7 @@
 import { computed, reactive } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api } from '../api/client'
+import type { Slide } from '../api/types'
 import AnimeDetail from '../components/AnimeDetail.vue'
 import Icon from '../components/Icon.vue'
 import ImageCredit from '../components/ImageCredit.vue'
@@ -47,7 +48,15 @@ const linkAttrs = (url?: string) => (!url ? {} : isExternal(url) ? external(url)
 const span = (slides: { feature: string }[], i: number) =>
   slides[i].feature !== 'news' || slides.filter((s) => s.feature === 'news').length < 2 ? 'md:col-span-2' : ''
 
-const broken = reactive(new Set<number>())
+// ACG picture: the server sends a few random candidates; a picture that fails to load moves on to the next one.
+const tries = reactive(new Map<number, number>())
+const picture = (s: Slide, i: number) => {
+  const list = s.images?.length ? s.images : s.image_url ? [{ url: s.image_url, link: s.image_link ?? null }] : []
+  return list[tries.get(i) ?? 0] ?? null
+}
+function nextPicture(i: number) {
+  tries.set(i, (tries.get(i) ?? 0) + 1)
+}
 const brokenPoster = reactive(new Set<string>())
 const chevron = 'M9 6l6 6-6 6'
 </script>
@@ -90,20 +99,21 @@ const chevron = 'M9 6l6 6-6 6'
         >
           <!-- only ACG has pictures; the other sections are text cards -->
           <component
-            :is="s.image_link ? 'a' : 'div'"
-            v-if="s.feature === 'acg' && s.image_url && !broken.has(i)"
-            v-bind="s.image_link ? external(s.image_link) : {}"
+            :is="picture(s, i)!.link ? 'a' : 'div'"
+            v-if="s.feature === 'acg' && picture(s, i)"
+            v-bind="picture(s, i)!.link ? external(picture(s, i)!.link!) : {}"
             tabindex="-1"
             class="group relative aspect-[16/9] shrink-0 overflow-hidden bg-surface-2 sm:aspect-auto sm:w-[38%] lg:w-[42%]"
           >
             <img
-              :src="s.image_url"
+              :key="picture(s, i)!.url"
+              :src="picture(s, i)!.url"
               alt=""
               referrerpolicy="no-referrer"
               class="absolute inset-0 size-full object-cover transition duration-500 group-hover:scale-105"
-              @error="broken.add(i)"
+              @error="nextPicture(i)"
             />
-            <ImageCredit :url="s.image_url" />
+            <ImageCredit :url="picture(s, i)!.url" />
           </component>
 
           <div class="flex min-w-0 flex-1 flex-col p-5 md:p-6">
