@@ -9,6 +9,7 @@ const ICONS = {
   use: 'M5 12.5 10 17l9-10',
   share: 'M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z',
   delete: 'M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13',
+  copyright: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM14.5 10a3 3 0 1 0 0 4',
   warn: 'M12 8v5m0 3.5v.01M10.3 3.9 2.6 17.2A2 2 0 0 0 4.3 20h15.4a2 2 0 0 0 1.7-2.8L13.7 3.9a2 2 0 0 0-3.4 0Z',
 }
 </script>
@@ -21,7 +22,7 @@ const ICONS = {
     :back-label="user ? '返回帳號' : '回到登入頁'"
   >
     <template #subtitle>
-      <p class="text-sm text-muted">最後更新：2026 年 12 月 23 日</p>
+      <p class="text-sm text-muted">最後更新：2026 年 12 月 24 日</p>
     </template>
 
     <p class="text-[15px]">Daily 是私人網站，只有管理者允許的 Google 帳號能登入。</p>
@@ -101,6 +102,19 @@ const ICONS = {
         <Icon :d="ICONS.warn" :size="18" class="mt-0.5 shrink-0 text-today" />
         <span>已寄出的<strong>回報信不會跟著刪除</strong>，需要的話請管理者刪除。</span>
       </p>
+    </section>
+
+    <section class="mt-6 border-t border-line pt-5">
+      <h2 class="flex items-center gap-2 font-semibold"><Icon :d="ICONS.copyright" :size="18" class="text-accent" />內容來源與著作權</h2>
+      <ul class="mt-2 space-y-1.5 text-[15px]">
+        <li class="dot">新聞、動畫簡介和 ACG 資訊是依公開來源整理的，每則都附原始連結；內容<strong>僅供參考，以原始來源為準</strong>。</li>
+        <li class="dot">圖片直接從原網站載入，本站<strong>不儲存</strong>；文章、圖片的著作權屬於原權利人。</li>
+        <li class="dot">本站是私人、非營利網站，和各作品官方、新聞媒體沒有關係。</li>
+        <li class="dot">
+          權利人如果認為本站有不當使用，請填寫<RouterLink to="/copyright" class="font-medium text-accent underline underline-offset-4">著作權與內容移除申請</RouterLink>，我們確認後會盡快移除或修正。
+        </li>
+        <li class="dot">申請表單會收到<strong>你填的姓名、email、內容和來源 IP</strong>，只用來處理這次申請，處理完<strong>一年後刪除</strong>。</li>
+      </ul>
     </section>
   </AccountSheet>
 </template>

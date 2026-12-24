@@ -27,12 +27,13 @@ from app.tz import TAIPEI
 
 log = logging.getLogger("alerts")
 
-LEVELS = ("critical", "error", "warning")
+LEVELS = ("critical", "error", "warning", "copyright")  # copyright: a takedown request from the public form
 # The same alert is mailed at most once per cooldown; repeats in between are counted.
 COOLDOWN = {
     "critical": timedelta(minutes=15),
     "error": timedelta(hours=1),
     "warning": timedelta(hours=24),
+    "copyright": timedelta(0),  # every request is mailed
 }
 SUBJECT_MAX = 120
 

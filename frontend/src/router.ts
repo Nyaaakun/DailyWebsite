@@ -8,6 +8,7 @@ export const router = createRouter({
     { path: '/login', component: () => import('./pages/Login.vue'), meta: { public: true } },
     { path: '/maintenance', component: () => import('./pages/Maintenance.vue'), meta: { public: true } },
     { path: '/privacy', component: () => import('./pages/Privacy.vue'), meta: { public: true } },
+    { path: '/copyright', component: () => import('./pages/Copyright.vue'), meta: { public: true } },
     { path: '/', component: () => import('./pages/Home.vue') },
     { path: '/news', component: () => import('./pages/NewsList.vue') },
     { path: '/news/:id', component: () => import('./pages/NewsDetail.vue') },

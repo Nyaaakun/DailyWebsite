@@ -133,6 +133,26 @@ export interface AccessRequest {
   last_attempt_at: string
 }
 
+export interface TakedownForm {
+  role: 'owner' | 'agent' | 'other'
+  name: string
+  email: string
+  locations: string
+  work: string
+  kind: 'article' | 'image' | 'synopsis' | 'other'
+  action: 'remove' | 'edit' | 'credit'
+  note: string
+  confirm: boolean
+  website: string
+}
+
+export interface TakedownRequest extends Omit<TakedownForm, 'confirm' | 'website'> {
+  id: number
+  status: 'pending' | 'done'
+  created_at: string
+  handled_at: string | null
+}
+
 export type SubscriptionKind = 'news' | 'anime' | 'acg'
 
 export type AcgKind = 'movie' | 'game' | 'book' | 'event' | 'concert' | 'goods'

@@ -1,6 +1,6 @@
 import { forgetUser } from '../composables/useAuth'
 import { router } from '../router'
-import type { AccessRequest, AcgItem, AcgList, AlertLevel, AllowedEmail, Maintenance, AnimeDetail, Subscriptions, SubscriptionKind, AnimeSearchItem, Article, ArticleSummary, NewsPage, Schedule, Slide, Tracked } from './types'
+import type { AccessRequest, AcgItem, AcgList, AlertLevel, AllowedEmail, Maintenance, TakedownForm, TakedownRequest, AnimeDetail, Subscriptions, SubscriptionKind, AnimeSearchItem, Article, ArticleSummary, NewsPage, Schedule, Slide, Tracked } from './types'
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(path, {
@@ -68,4 +68,18 @@ export const api = {
     ),
   rejectRequest: (email: string) =>
     request<AccessRequest[]>(`/api/admin/access-requests/${encodeURIComponent(email)}/reject`, { method: 'POST' }),
+  takedownRequests: () => request<TakedownRequest[]>('/api/admin/takedown'),
+  takedownDone: (id: number) => request<TakedownRequest[]>(`/api/admin/takedown/${id}/done`, { method: 'POST' }),
+  // Public form: no login, so no redirect on errors; field problems get one plain message.
+  async sendTakedown(form: TakedownForm) {
+    const res = await fetch('/api/takedown', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(form),
+    })
+    if (res.ok) return
+    if (res.status === 422) throw new Error('請確認必填欄位都有填，email 格式也正確。')
+    const body = await res.json().catch(() => null)
+    throw new Error(typeof body?.detail === 'string' ? body.detail : '送出失敗，請稍後再試。')
+  },
 }

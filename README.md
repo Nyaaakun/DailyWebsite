@@ -51,6 +51,8 @@ cd frontend; npm run dev
 
 使用者點右上角頭像會進到帳號頁 `/account`（個人資料、登出），再連到各自獨立的訂閱一覽 `/account/subscriptions`、使用說明 `/account/guide`、回報問題 `/account/feedback`、刪除帳號 `/account/delete`。回報問題會寄 `DailyWebsiteFeedback: [問題|建議|其他] <內容開頭>` 給 `ALERT_TO`，信裡附使用者帳號、來源頁面和瀏覽器，每人 24 小時最多 5 次。刪除帳號會立即永久刪除該使用者的 session、追蹤、評分、ACG 追蹤、訂閱、寄信紀錄，並從允許名單移除，同時寄 `DailyWebsiteNotification: 帳號已刪除：<名稱>` 給 `ALERT_TO`；管理者帳號不能自行刪除。
 
+隱私權頁連到不用登入的「著作權與內容移除申請」表單 `/copyright`（`takedown_request` 表）：送出後寄 `DailyWebsiteAlert: [copyright] 著作權與內容移除申請：<名稱>` 給 `ALERT_TO`，管理頁列出申請並可標記已處理，管理按鈕上的紅點顯示未處理的移除申請和使用申請件數，網站不會自動移除內容。防濫用：隱藏欄位、同一 IP 每小時 3 次、全站每天 20 次；已處理的申請一年後由 daily-check 刪除。
+
 不在名單上的帳號登入時會自動送出「使用申請」（`access_request` 表），登入頁顯示「申請中」，並寄一封 `DailyWebsiteNotification: 新的使用申請：<名稱>` 給 `ALERT_TO`（同一個帳號重複登入不會重寄）。管理者在管理頁核准後，帳號加入允許名單，並寄 `DailyWebsiteNotification: 你的 Daily 帳號已開通` 給對方；拒絕後對方再登入只會看到沒有權限，不會再通知。待審核申請超過 30 筆時暫停接受新申請。
 
 1. 到 Google Cloud Console 建立專案，設定「OAuth 同意畫面」（外部，只要 `openid`、`email`、`profile`）

@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { api } from '../api/client'
-import type { AccessRequest, AlertLevel, AllowedEmail, Maintenance } from '../api/types'
+import type { AccessRequest, AlertLevel, AllowedEmail, Maintenance, TakedownRequest } from '../api/types'
 import Icon from '../components/Icon.vue'
 import StateMessage from '../components/StateMessage.vue'
 import { user } from '../composables/useAuth'
 import { useFetch } from '../composables/useFetch'
+import { refreshAdminBadge } from '../composables/useAdminBadge'
 
 const SUBSCRIPTION_LABELS = { news: '新聞', anime: '動畫', acg: 'ACG' } as const
 
@@ -52,6 +53,7 @@ async function approve(r: AccessRequest) {
   try {
     const res = await api.approveRequest(r.email)
     requests.value = res.requests
+    refreshAdminBadge(true)
     data.value = res.allowed
     reqMessage.value = res.mailed
       ? { ok: true, text: `已核准 ${r.email}，開通通知信已建立草稿。` }
@@ -63,12 +65,34 @@ async function approve(r: AccessRequest) {
   }
 }
 
+// 著作權與內容移除申請: open ones first. Marking one done only records it; remove the content yourself.
+const takedowns = ref<TakedownRequest[]>([])
+const takedownError = ref<string | null>(null)
+api.takedownRequests().then((r) => (takedowns.value = r)).catch((e) => (takedownError.value = String(e)))
+refreshAdminBadge(true)
+const openTakedowns = () => takedowns.value.filter((t) => t.status === 'pending').length
+const TAKEDOWN_LABELS: Record<string, string> = {
+  owner: '權利人本人', agent: '權利人的代理人', other: '其他',
+  article: '文章內容', image: '圖片', synopsis: '簡介',
+  remove: '移除', edit: '修改內容', credit: '補上或更正出處',
+}
+async function takedownDone(t: TakedownRequest) {
+  if (!confirm(`把「${t.name}」的申請標記為已處理？內容請先自行移除或修正。`)) return
+  try {
+    takedowns.value = await api.takedownDone(t.id)
+    refreshAdminBadge(true)
+  } catch (e) {
+    takedownError.value = e instanceof Error ? e.message : String(e)
+  }
+}
+
 async function reject(r: AccessRequest) {
   if (!confirm(`要拒絕 ${r.email} 的申請嗎？對方之後再登入也不會重新申請，也不會再通知你。`)) return
   reqBusy.value = true
   reqMessage.value = null
   try {
     requests.value = await api.rejectRequest(r.email)
+    refreshAdminBadge(true)
     reqMessage.value = { ok: true, text: `已拒絕 ${r.email}。之後想讓他使用，直接加進下方的允許名單即可。` }
   } catch (e) {
     reqMessage.value = { ok: false, text: e instanceof Error ? e.message : String(e) }
@@ -202,6 +226,43 @@ const ICONS = {
               @click="reject(r)"
             >拒絕</button>
           </div>
+        </li>
+      </ul>
+    </section>
+
+    <section
+      class="mb-6 rounded-lg border-l-4 p-5 md:p-6"
+      :class="openTakedowns() ? 'border-today bg-today-soft' : 'border-line bg-surface shadow-[0_1px_0_var(--border)]'"
+    >
+      <h2 class="flex items-center gap-2 font-serif text-lg font-semibold">
+        <Icon :d="ICONS.inbox" :size="20" class="text-today" />著作權與內容移除申請
+        <span v-if="openTakedowns()" class="rounded-full bg-today px-2 py-0.5 font-sans text-xs font-medium text-white">{{ openTakedowns() }}</span>
+      </h2>
+      <p class="mt-1 text-sm leading-relaxed text-muted">網站不會自動移除內容。確認後請自行處理，再按「標記已處理」；已處理的申請一年後自動刪除。</p>
+      <p v-if="takedownError" role="alert" class="mt-3 rounded-md bg-surface px-4 py-2.5 text-sm text-today">{{ takedownError }}</p>
+      <p v-if="!takedowns.length && !takedownError" class="mt-3 text-sm text-muted">目前沒有申請。</p>
+      <ul v-else class="mt-3 space-y-2">
+        <li v-for="t in takedowns" :key="t.id" class="rounded-md bg-surface p-4 ring-1 ring-line" :class="t.status === 'done' && 'opacity-60'">
+          <div class="flex flex-wrap items-start gap-3">
+            <div class="min-w-0 flex-1">
+              <p class="text-[15px] font-medium">{{ t.name }}<span class="ml-2 text-xs font-normal text-muted">{{ TAKEDOWN_LABELS[t.role] }}</span></p>
+              <p class="text-xs text-muted">
+                {{ t.email }}，{{ formatTime(t.created_at) }} 送出｜{{ TAKEDOWN_LABELS[t.kind] }}｜希望{{ TAKEDOWN_LABELS[t.action] }}
+              </p>
+            </div>
+            <button
+              v-if="t.status === 'pending'"
+              type="button"
+              class="shrink-0 rounded-full bg-accent px-4 py-1.5 text-sm font-medium text-on-accent transition"
+              @click="takedownDone(t)"
+            >標記已處理</button>
+            <span v-else class="shrink-0 text-xs text-muted">{{ formatTime(t.handled_at!) }} 已處理</span>
+          </div>
+          <dl class="mt-3 grid gap-2 text-sm">
+            <div><dt class="text-xs text-muted">本站的內容位置</dt><dd class="whitespace-pre-line break-all">{{ t.locations }}</dd></div>
+            <div><dt class="text-xs text-muted">對方的原作品</dt><dd class="whitespace-pre-line break-all">{{ t.work }}</dd></div>
+            <div v-if="t.note"><dt class="text-xs text-muted">補充說明</dt><dd class="whitespace-pre-line">{{ t.note }}</dd></div>
+          </dl>
         </li>
       </ul>
     </section>

@@ -193,7 +193,16 @@ def daily_check(session: Session = Depends(get_session)):
         alerts.error("清理過期 ACG 資料失敗")
         removed = 0
 
-    return {"date": today.isoformat(), "missing": missing, "notify": notify.safe_run(), "acg_removed": removed}
+    from app.takedown.router import cleanup as takedown_cleanup
+
+    try:
+        takedown_removed = takedown_cleanup(session)
+    except Exception:
+        alerts.error("清理已處理的移除申請失敗")
+        takedown_removed = 0
+
+    return {"date": today.isoformat(), "missing": missing, "notify": notify.safe_run(), "acg_removed": removed,
+            "takedown_removed": takedown_removed}
 
 
 def install(app) -> None:
